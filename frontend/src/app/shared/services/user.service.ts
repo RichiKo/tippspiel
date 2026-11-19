@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { CurrentUserResponse } from '../types/current-user.interface';
+import type { ArchiveUserOption } from '../../archive/types/archive.interface';
 import { PersistingService } from '../../auth/services/persisisting.service';
 
 export interface UpdateUserDto {
@@ -22,6 +23,19 @@ export class UserService {
         // Update persisted user data after successful update
         this.persistingService.save(response.user);
       })
+    );
+  }
+
+  getPasswordResetParticipants(): Observable<ArchiveUserOption[]> {
+    return this.http.get<ArchiveUserOption[]>('/api/users/archive-options', {
+      params: { participantsOnly: true },
+    });
+  }
+
+  issuePasswordReset(userId: number): Observable<{ token: string; expiresAt: string }> {
+    return this.http.post<{ token: string; expiresAt: string }>(
+      `/api/admin/users/${encodeURIComponent(userId)}/password-reset`,
+      {},
     );
   }
 

@@ -1,5 +1,14 @@
-import { compare } from 'bcrypt';
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { compare, hash } from 'bcrypt';
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { sign } from 'jsonwebtoken';
@@ -9,6 +18,10 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { ArchiveUserOption } from './types/archive-user-option.type';
 import { UserResponseInterface } from './types/user-response';
 import { UserEntity } from './user.entity';
+import { UserRole } from './user-rolle.enum';
+
+const PASSWORD_RESET_LIFETIME_MS = 30 * 60 * 1000;
+const BCRYPT_COST = 10;
 
 @Injectable()
 export class UserService {
@@ -32,45 +45,116 @@ export class UserService {
       );
     }
 
-    // alternative
-    // const newUser = new UserEntity();
-    // Object.assign(newUser, createUserDto);
-    const newUser = this.userRepository.create(createUserDto);
-
-    return await this.userRepository.save(newUser);
+    const { username, email, password } = createUserDto;
+    const newUser = this.userRepository.create({
+      username,
+      email,
+      password: await hash(password, BCRYPT_COST),
+      role: UserRole.USER,
+    });
+    return this.userRepository.save(newUser);
   }
 
   async updatetUser(
     userId: number,
     updateUserDto: UpdateUserDto,
+    sessionVersion: number,
   ): Promise<UserEntity> {
-    // Load user with password field (needed to avoid re-hashing)
-    const user = await this.userRepository.findOne({
-      where: { id: userId },
-      select: ['id', 'username', 'email', 'role', 'image', 'password'],
+    return this.userRepository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(UserEntity);
+      const user = await repository.findOne({
+        where: { id: userId },
+        select: ['id', 'username', 'email', 'image', 'role', 'sessionVersion'],
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) throw new NotFoundException('User not found');
+      if (user.sessionVersion !== sessionVersion) {
+        throw new UnauthorizedException('Not authorized');
+      }
+
+      const { username, email, image, password } = updateUserDto;
+      if (username) user.username = username;
+      if (email) user.email = email;
+      if (image !== undefined) user.image = image;
+      if (password) {
+        user.password = await hash(password, BCRYPT_COST);
+        user.passwordResetTokenHash = null;
+        user.passwordResetExpiresAt = null;
+      }
+      return repository.save(user);
     });
+  }
 
-    if (!user) {
-      throw new HttpException('User not found', HttpStatus.NOT_FOUND);
+  async issuePasswordReset(
+    userId: number,
+  ): Promise<{ token: string; expiresAt: Date }> {
+    return this.userRepository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(UserEntity);
+      const user = await repository.findOne({
+        where: { id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!user) throw new NotFoundException('User not found');
+      if (user.role !== UserRole.USER) {
+        throw new ForbiddenException('Only participant accounts can be reset');
+      }
+
+      const token = randomBytes(32).toString('hex');
+      const expiresAt = new Date(Date.now() + PASSWORD_RESET_LIFETIME_MS);
+      user.passwordResetTokenHash = this.hashResetToken(token);
+      user.passwordResetExpiresAt = expiresAt;
+      await repository.save(user);
+      return { token, expiresAt };
+    });
+  }
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      throw new BadRequestException('Password exceeds 72 UTF-8 bytes');
     }
 
-    if (updateUserDto.username) user.username = updateUserDto.username;
-    if (updateUserDto.email) user.email = updateUserDto.email;
-    if (updateUserDto.image !== undefined) user.image = updateUserDto.image;
-    if (updateUserDto.role) user.role = updateUserDto.role;
+    await this.userRepository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(UserEntity);
+      const user = await repository.findOne({
+        where: { passwordResetTokenHash: this.hashResetToken(token) },
+        select: ['id', 'role', 'passwordResetExpiresAt', 'sessionVersion'],
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (
+        !user ||
+        user.role !== UserRole.USER ||
+        !user.passwordResetExpiresAt ||
+        user.passwordResetExpiresAt.getTime() <= Date.now()
+      ) {
+        throw new BadRequestException('Invalid or expired password reset link');
+      }
 
-    // Only update password if provided
-    if (updateUserDto.password) {
-      user.password = updateUserDto.password;
-    }
+      await repository.update(user.id, {
+        password: await hash(password, BCRYPT_COST),
+        passwordResetTokenHash: null,
+        passwordResetExpiresAt: null,
+        sessionVersion: user.sessionVersion + 1,
+      });
+    });
+  }
 
-    return await this.userRepository.save(user);
+  private hashResetToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
   }
 
   async login(loginUserDto: LoginUserDto): Promise<UserEntity> {
     const existingUser = await this.userRepository.findOne({
       where: { email: loginUserDto.email },
-      select: ['id', 'email', 'image', 'password', 'role', 'username'],
+      select: [
+        'id',
+        'email',
+        'image',
+        'password',
+        'role',
+        'username',
+        'sessionVersion',
+      ],
     });
 
     if (!existingUser) {
@@ -100,11 +184,15 @@ export class UserService {
   }
 
   findById(id: number): Promise<UserEntity | null> {
-    return this.userRepository.findOne({ where: { id } });
+    return this.userRepository.findOne({
+      where: { id },
+      select: ['id', 'username', 'email', 'image', 'role', 'sessionVersion'],
+    });
   }
 
-  findArchiveOptions(): Promise<ArchiveUserOption[]> {
+  findArchiveOptions(participantsOnly = false): Promise<ArchiveUserOption[]> {
     return this.userRepository.find({
+      ...(participantsOnly ? { where: { role: UserRole.USER } } : {}),
       select: ['id', 'username', 'image'],
       order: { username: 'ASC' },
     });
@@ -121,6 +209,7 @@ export class UserService {
         id: user.id,
         username: user.username,
         email: user.email,
+        sessionVersion: user.sessionVersion ?? 0,
       },
       process.env.JWT_SECRET,
     ) as string;
@@ -129,7 +218,11 @@ export class UserService {
   buildUserResponse(user: UserEntity): UserResponseInterface {
     return {
       user: {
-        ...user,
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        image: user.image,
         token: this.generateJwt(user),
       },
     };

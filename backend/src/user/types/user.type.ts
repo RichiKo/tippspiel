@@ -1,3 +1,6 @@
 import { UserEntity } from '@app/user/user.entity';
 
-export type UserType = Omit<UserEntity, 'password' | 'hashPassword'>;
+export type UserType = Pick<
+  UserEntity,
+  'id' | 'username' | 'email' | 'image' | 'role'
+>;

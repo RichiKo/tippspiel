@@ -1,4 +1,26 @@
 {
+  "passwordReset": {
+    "title": "Neues Passwort setzen",
+    "forgot": "Passwort vergessen?",
+    "contact": "Kontaktiere den Organisator im bekannten Tippspiel-Messenger. Er kann dir einen persönlichen Reset-Link schicken.",
+    "invalidLink": "Dieser Link ist ungültig oder abgelaufen. Bitte den Organisator um einen neuen Link.",
+    "passwordLength": "Wähle mindestens 6 Zeichen und höchstens 72 UTF-8-Bytes; manche Zeichen benötigen mehrere Bytes.",
+    "save": "Neues Passwort speichern",
+    "back": "Zur Anmeldung",
+    "saveFailed": "Das Passwort konnte nicht gespeichert werden. Versuche es erneut.",
+    "adminTitle": "Passwort-Reset für Teilnehmer",
+    "adminHint": "Prüfe, wem das Konto gehört. Sende den Link anschließend per Privatnachricht.",
+    "participant": "Teilnehmer",
+    "chooseParticipant": "Teilnehmer auswählen",
+    "createLink": "Reset-Link erstellen",
+    "expires": "Gültig bis",
+    "link": "Reset-Link",
+    "copyLink": "Link kopieren",
+    "copied": "Link kopiert.",
+    "loadFailed": "Die Teilnehmer konnten nicht geladen werden.",
+    "issueFailed": "Der Reset-Link konnte nicht erstellt werden.",
+    "copyFailed": "Automatisches Kopieren fehlgeschlagen. Markiere und kopiere den Link im Textfeld."
+  },
   "notifications": {
     "settings": {
       "title": "Push-Benachrichtigungen",

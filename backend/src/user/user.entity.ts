@@ -1,9 +1,7 @@
-import { hash } from 'bcrypt';
 import {
-  BeforeInsert,
-  BeforeUpdate,
   Column,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   OneToMany,
 } from 'typeorm';
@@ -34,16 +32,16 @@ export class UserEntity {
   @Column({ select: false })
   password: string;
 
+  @Index('IDX_users_password_reset_token_hash', { unique: true })
+  @Column({ type: 'varchar', length: 64, nullable: true, select: false })
+  passwordResetTokenHash: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true, select: false })
+  passwordResetExpiresAt: Date | null;
+
+  @Column({ default: 0, select: false })
+  sessionVersion: number;
+
   @OneToMany(() => MembershipEntity, (membership) => membership.user)
   memberships: MembershipEntity[];
-
-  @BeforeInsert()
-  @BeforeUpdate()
-  async hashPassword() {
-    // Only hash if password is provided and not already hashed
-    if (this.password && !this.password.startsWith('$2b$')) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
-      this.password = await hash(this.password, 10);
-    }
-  }
 }

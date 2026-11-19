@@ -23,6 +23,10 @@ export class AuthService {
     return this.http.post<CurrentUserResponse>(url, payload);
   }
 
+  resetPassword(token: string, password: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/password-reset`, { token, password });
+  }
+
   register(
     username: string,
     email: string,

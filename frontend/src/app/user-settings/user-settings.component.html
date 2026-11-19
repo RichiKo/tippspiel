@@ -211,6 +211,9 @@
         </ui-button>
       </div>
     </form>
+    @if (canIssuePasswordReset()) {
+      <app-password-reset-admin />
+    }
     <app-push-settings />
   </ui-card>
 </section>

@@ -13,6 +13,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PersistingService } from '../auth/services/persisisting.service';
 import { UpdateUserDto, UserService } from '../shared/services/user.service';
+import { PasswordResetAdminComponent } from './password-reset-admin.component';
 import { PushSettingsComponent } from '../notifications/components/push-settings/push-settings.component';
 import {
   UI_ICONS,
@@ -35,6 +36,7 @@ import {
     UiPageHeaderComponent,
     TranslateModule,
     PushSettingsComponent,
+    PasswordResetAdminComponent,
   ],
   templateUrl: './user-settings.component.html',
   styleUrl: './user-settings.component.scss',
@@ -47,6 +49,10 @@ export class UserSettingsComponent {
   private readonly translate = inject(TranslateService);
 
   readonly currentUser = this.persistingService.currentUser;
+  readonly canIssuePasswordReset = computed(() => {
+    const role = this.currentUser()?.role;
+    return role === 'admin' || role === 'super_admin';
+  });
   readonly icons = UI_ICONS;
 
   username = signal('');

@@ -45,6 +45,11 @@
     }
   </mat-form-field>
 
+  <details>
+    <summary>{{ 'passwordReset.forgot' | translate }}</summary>
+    <p>{{ 'passwordReset.contact' | translate }}</p>
+  </details>
+
   @if (authError) {
     <p class="auth-error">{{ authError }}</p>
   }

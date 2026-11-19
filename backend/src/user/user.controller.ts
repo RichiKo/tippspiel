@@ -1,3 +1,4 @@
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { AuthGuard } from '@app/guards/auth.guard';
 import { AdminGuard } from '@app/guards/admin.guard';
 import { CreateUserDto } from '@app/user/dto/create-user.dto';
@@ -12,6 +13,12 @@ import {
   Body,
   Controller,
   Get,
+  Query,
+  ParseIntPipe,
+  Param,
+  HttpStatus,
+  HttpCode,
+  Header,
   Post,
   Put,
   UseGuards,
@@ -49,8 +56,26 @@ export class UserController {
 
   @Get('users/archive-options')
   @UseGuards(AuthGuard, AdminGuard)
-  findArchiveOptions(): Promise<ArchiveUserOption[]> {
-    return this.userService.findArchiveOptions();
+  findArchiveOptions(
+    @Query('participantsOnly') participantsOnly?: string,
+  ): Promise<ArchiveUserOption[]> {
+    return this.userService.findArchiveOptions(participantsOnly === 'true');
+  }
+
+  @Post('admin/users/:id/password-reset')
+  @UseGuards(AuthGuard, AdminGuard)
+  @Header('Cache-Control', 'no-store')
+  issuePasswordReset(
+    @Param('id', ParseIntPipe) userId: number,
+  ): Promise<{ token: string; expiresAt: Date }> {
+    return this.userService.issuePasswordReset(userId);
+  }
+
+  @Post('users/password-reset')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UsePipes(new ValidationPipe())
+  resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    return this.userService.resetPassword(dto.token, dto.password);
   }
 
   @Put('user')
@@ -58,11 +83,12 @@ export class UserController {
   @UseGuards(AuthGuard)
   async updateCurrentUser(
     @Body('user') userToUpdate: UpdateUserDto,
-    @User('id') currentUserId: number,
+    @User() currentUser: UserEntity,
   ): Promise<UserResponseInterface> {
     const updatedUser = await this.userService.updatetUser(
-      currentUserId,
+      currentUser.id,
       userToUpdate,
+      currentUser.sessionVersion,
     );
     return this.userService.buildUserResponse(updatedUser);
   }

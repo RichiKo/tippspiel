@@ -119,5 +119,13 @@ export const routes: Routes = [
         (m) => m.UserSettingsComponent,
       ),
   },
+  {
+    path: 'reset-password',
+    data: { seo: PRIVATE_SEO },
+    loadComponent: () =>
+      import('./auth/components/reset-password/reset-password.component').then(
+        (m) => m.ResetPasswordComponent,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];

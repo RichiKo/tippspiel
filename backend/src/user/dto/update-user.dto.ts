@@ -1,11 +1,4 @@
-import {
-  IsEmail,
-  IsEnum,
-  MaxLength,
-  MinLength,
-  IsOptional,
-} from 'class-validator';
-import { UserRole } from '../user-rolle.enum';
+import { IsEmail, MaxLength, MinLength, IsOptional } from 'class-validator';
 
 export class UpdateUserDto {
   @IsOptional()
@@ -22,8 +15,4 @@ export class UpdateUserDto {
 
   @IsOptional()
   readonly image?: string;
-
-  @IsOptional()
-  @IsEnum(UserRole)
-  role?: UserRole;
 }

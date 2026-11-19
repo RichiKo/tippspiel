@@ -16,7 +16,6 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
-    console.warn('Unauthorized request detected:', request.headers);
     throw new HttpException('Not authorized', HttpStatus.UNAUTHORIZED);
   }
 }

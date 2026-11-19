@@ -20,7 +20,8 @@ export class AuthMiddleware implements NestMiddleware {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
       const decode = verify(token, process.env.JWT_SECRET);
       const user = await this.userService.findById(decode.id);
-      req.user = user;
+      const sessionVersion = decode.sessionVersion ?? 0;
+      req.user = user && user.sessionVersion === sessionVersion ? user : null;
       next();
     } catch (err) {
       console.error('JWT verification failed:', err.message);
