@@ -2,7 +2,7 @@
 status: Draft
 owner: "Richard Kolyadko"
 reviewers: ["Tech Lead", "Security Lead"]
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 feature_size: "M"
 ---
 
@@ -110,13 +110,13 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 
 **Given** für den Account gibt es bereits eine offene Reset-Anfrage
 **When** der Teilnehmer erneut eine Reset-Anfrage für dieselbe E-Mail absendet
-**Then** das System legt keine zweite Anfrage an (höchstens eine offene Reset-Anfrage je Account), setzt den Zeitpunkt der letzten Anfrage auf jetzt, behält den Zeitpunkt der ersten Anfrage bei und zeigt dieselbe Bestätigung wie bei einer neuen Anfrage
+**Then** das System legt keine zweite Anfrage an (höchstens eine offene Reset-Anfrage je Account), setzt den Zeitpunkt der letzten Anfrage auf jetzt, behält den Zeitpunkt der ersten Anfrage bei und zeigt dieselbe Bestätigung wie bei einer neuen Anfrage; ein bereits erzeugter, noch gültiger Reset-Link bleibt gültig
 
 ### AC-07 (US-02) — happy path
 
 **Given** es gibt offene, verworfene, erledigte und über 7 Tage alte Reset-Anfragen
 **When** ein angemeldeter Admin die Übersicht der Reset-Anfragen öffnet
-**Then** er sieht nur die offenen Anfragen, deren letzte Anfrage höchstens 7 Tage zurückliegt, jeweils mit Benutzername, E-Mail und Zeitpunkt der letzten Anfrage, die neueste zuerst; hat eine Anfrage bereits einen gültigen Reset-Link, sieht er „Link erzeugt, gültig bis <Ablaufzeitpunkt>“
+**Then** er sieht nur die offenen Anfragen — nicht verworfen, nicht erledigt und entweder mit letzter Anfrage vor höchstens 7 Tagen oder mit einem noch gültigen Reset-Link — jeweils mit Benutzername, E-Mail und Zeitpunkt der letzten Anfrage, die neueste zuerst; hat eine Anfrage bereits einen gültigen Reset-Link, sieht er „Link erzeugt, gültig bis <Ablaufzeitpunkt>“
 
 ### AC-08 (US-02, US-03, US-04) — authorization
 
@@ -132,9 +132,9 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 
 ### AC-10 (US-03) — domain invariant
 
-**Given** ein Account hat keine offene Reset-Anfrage, weil sie nie gestellt, verworfen, erledigt oder älter als 7 Tage ist
+**Given** ein Account hat keine offene Reset-Anfrage, weil sie nie gestellt, verworfen, erledigt oder älter als 7 Tage ohne gültigen Reset-Link ist
 **When** der Admin versucht, dafür einen Reset-Link zu erzeugen
-**Then** das System erzeugt keinen Link und erklärt, dass ein Reset-Link nur für Accounts mit offener Reset-Anfrage möglich ist; ein bereits vorher erzeugter Link behält dagegen seine eigenen 6 Stunden, auch wenn die Anfrage inzwischen ihre 7 Tage erreicht hat
+**Then** das System erzeugt keinen Link und erklärt, dass ein Reset-Link nur für Accounts mit offener Reset-Anfrage möglich ist; ein bereits vorher erzeugter Link behält dagegen seine eigenen 6 Stunden, auch wenn die Anfrage inzwischen ihre 7 Tage erreicht hat; solange dieser Link gültig ist, bleibt die Anfrage offen, erscheint in der Übersicht und kann verworfen werden
 
 ### AC-11 (US-03) — domain invariant
 
@@ -152,13 +152,13 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 
 **Given** ein Teilnehmer öffnet einen gültigen Reset-Link
 **When** er ein neues Passwort und dessen Wiederholung eingibt und speichert
-**Then** das System setzt das neue Passwort, bestätigt den Erfolg mit der am Account gespeicherten E-Mail und einem Weg zum Login, der Link ist verbraucht, und alle offenen Reset-Anfragen des Accounts sind erledigt
+**Then** das System setzt das neue Passwort, bestätigt den Erfolg mit der am Account gespeicherten E-Mail und einem Weg zum Login, der Link ist verbraucht, und die Reset-Anfrage dieses Links ist erledigt, auch wenn ihre letzte Anfrage älter als 7 Tage ist
 
 ### AC-14 (US-05) — error
 
 **Given** ein Teilnehmer ist im Formular eines gültigen Reset-Links
-**When** er ein Passwort mit weniger als 8 Zeichen eingibt oder die Wiederholung nicht übereinstimmt
-**Then** das System speichert nichts, zeigt den konkreten Grund, und der Link bleibt gültig
+**When** er ein Passwort mit weniger als 8 oder mehr als 72 Zeichen eingibt oder die Wiederholung nicht übereinstimmt
+**Then** das System speichert nichts, zeigt den konkreten Grund, und der Link bleibt gültig; weitere Passwortregeln gibt es nicht, auch das bisherige Passwort ist erlaubt
 
 ### AC-15 (US-05) — domain invariant
 
@@ -207,7 +207,7 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 
 - **Passwort-vergessen-Fälle ohne Datenbankeingriff** — baseline: 0 % (heute nur per Datenbankeingriff des Admins, owner-reported), target: 100 % der gemeldeten Fälle innerhalb von 3 Monaten nach Go-live. Messung: Anzahl erledigter Reset-Anfragen vs. vom Admin gemeldete Fälle.
 - **Median-Zeit von Reset-Anfrage bis erfolgreichem Reset** — baseline: TBD (kein Flow vorhanden; Messplan: Differenz der Zeitstempel erste Anfrage → Erledigung, ausgewertet 3 Monate nach Go-live), target: ≤ 24 h.
-- **Anteil erzeugter Reset-Links, die ungenutzt verfallen** — baseline: 0 (neu), target: ≤ 25 % in den ersten 3 Monaten. Messung: erzeugte vs. verbrauchte Links.
+- **Anteil erzeugter Reset-Links, die ungenutzt verfallen** — baseline: 0 (neu), target: ≤ 25 % in den ersten 3 Monaten. Messung: Links, die nach 6 Stunden unbenutzt abgelaufen sind, vs. alle erzeugten Links; durch einen neueren Link ersetzte oder durch Verwerfen entwertete Links zählen nicht als „ungenutzt verfallen“.
 - **Neue Doppel-Accounts wegen vergessenem Passwort** — baseline: unbekannt (Messplan: Abfrage auf Accounts mit gleicher E-Mail ohne Beachtung der Schreibweise, siehe §8), target: 0 neue in 3 Monaten nach Go-live.
 
 ## 8. Open questions
