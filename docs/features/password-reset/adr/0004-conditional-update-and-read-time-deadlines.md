@@ -41,7 +41,7 @@ Ein Reset-Link darf nur einmal eingelöst werden, auch wenn zwei Speichervorgän
 - Fristen sind exakt und deterministisch testbar.
 
 **Negative**
-- Eine nach 7 Tagen abgelaufene Anfrage steht weiter in den Spalten, bis eine neue Anfrage, ein Verwerfen oder ein Reset sie überschreibt; jede Abfrage muss die Frist selbst anwenden (AC-07, AC-10).
+- Eine nach 7 Tagen abgelaufene Anfrage steht weiter in den Spalten, bis eine neue Anfrage, ein Verwerfen oder ein Reset sie überschreibt; jede Abfrage muss die Frist selbst anwenden (AC-07, AC-10). „Offen“ ist dabei ein gemeinsames Prädikat: letzte Anfrage innerhalb von 7 Tagen **oder** Link-Ablauf nach jetzt — eine Anfrage mit gültigem Link bleibt also über die 7 Tage hinaus offen (Spec-Stand 2026-12-13, Ergänzung im Revisionsdurchlauf). Ein neuer Link verlangt dagegen eine letzte Anfrage innerhalb von 7 Tagen, sonst ließe sich die Anfrage endlos verlängern.
 - Die Uhr muss als injizierbarer Provider durch den Service gereicht werden statt `new Date()` direkt.
 
 **Neutral**
@@ -49,6 +49,6 @@ Ein Reset-Link darf nur einmal eingelöst werden, auch wenn zwei Speichervorgän
 
 ## Links
 
-- Spec: [[../spec.md]] §6, AC-06, AC-07, AC-10, AC-13, AC-15, AC-17
+- Spec: [[../spec.md]] §6, AC-06, AC-07, AC-10, AC-12, AC-13, AC-15, AC-17
 - SAD: [[../sad.md]] §4, §8
 - Related ADR: [[0002-random-token-stored-as-sha256-hash]], [[0003-reset-state-as-columns-on-users]]
