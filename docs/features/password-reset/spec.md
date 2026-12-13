@@ -19,7 +19,7 @@ Laut Owner gibt es einen konkreten Anlass für die Umsetzung jetzt; Details dazu
 
 Der Ansatz: Ein Teilnehmer stellt über „Passwort vergessen?“ auf dem Login eine Reset-Anfrage und sieht dort, wie er den Admin erreicht. Der Admin sieht die offenen Reset-Anfragen, erzeugt nur für diese Accounts einen einmal nutzbaren, 6 Stunden gültigen Reset-Link und schickt ihn per Direktnachricht; über diesen Link setzt der Teilnehmer ein neues Passwort (Brief §7, owner-accepted). Die Identitätsprüfung geschieht bewusst manuell durch den Admin.
 
-Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-brief.md` §2–§7. **Vorbedingung für den Go-live:** Die Lücke, über die sich jeder Account selbst die Admin-Rolle geben kann, wird vorher separat geschlossen (Brief §6 Risiko 1, Roadmap Schritt 1 „Admin-Rolle absichern“); ohne diesen Fix ist die Regel „nur der Admin erzeugt Reset-Links“ wirkungslos. Der alte Branch `feature/password_reset` wird nicht erweitert (Brief §5/§7, verworfene Alternative); er dient höchstens als Referenz. Im Spec-Interview vom Owner entschieden: alte Sessions bleiben nach dem Reset gültig; höchstens eine offene Reset-Anfrage je Account mit Ablauf nach 7 Tagen; eine fest konfigurierte Admin-Kontaktadresse; Spam-Schutz allein über diese Deduplizierung; Reset-Links sind einmal nutzbar und ein neuer ersetzt den alten; das Formular vergleicht E-Mails ohne Groß-/Kleinschreibung.
+Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-brief.md` §2–§7. **Vorbedingung für den Go-live:** Die Lücke, über die sich jeder Account selbst die Admin-Rolle geben kann, wird vorher separat geschlossen (Brief §6 Risiko 1, Roadmap Schritt 1 „Admin-Rolle absichern“); ohne diesen Fix ist die Regel „nur der Admin erzeugt Reset-Links“ wirkungslos. Der alte Branch `feature/password_reset` wird nicht erweitert (Brief §5/§7, verworfene Alternative); er dient höchstens als Referenz. Im Spec-Interview vom Owner entschieden: alte Sessions bleiben nach dem Reset gültig; höchstens eine offene Reset-Anfrage je Account; einen neuen Reset-Link gibt es nur innerhalb von 7 Tagen nach der letzten Anfrage (linkfähige Reset-Anfrage); eine fest konfigurierte Admin-Kontaktadresse; Spam-Schutz allein über diese Deduplizierung; Reset-Links sind einmal nutzbar und ein neuer ersetzt den alten; das Formular vergleicht E-Mails ohne Groß-/Kleinschreibung. Nach dem Design-Schritt vom Owner entschieden (2026-12-13): Gespeichert wird je Account nur der aktuelle Reset-Stand ohne Historie (sad.md ADR-0003); die KPIs 1–3 in §7 erhebt der Admin deshalb von Hand.
 
 ## 2. Goals
 
@@ -48,12 +48,12 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 
 **As a** Admin
 **I want** alle offenen Reset-Anfragen mit Account und Zeitpunkt sehen
-**So that** ich weiß, für welche Accounts ich einen Reset-Link erzeugen darf
+**So that** ich weiß, welche Anfragen offen sind und für welche Accounts ich einen Reset-Link erzeugen darf
 
 ### US-03: Reset-Link erzeugen
 
 **As a** Admin
-**I want** für einen Account mit offener Reset-Anfrage einen Reset-Link erzeugen und kopieren
+**I want** für einen Account mit linkfähiger Reset-Anfrage einen Reset-Link erzeugen und kopieren
 **So that** ich ihn dem Teilnehmer per Direktnachricht schicken kann
 
 ### US-04: Reset-Anfrage verwerfen
@@ -116,7 +116,7 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 
 **Given** es gibt offene, verworfene, erledigte und über 7 Tage alte Reset-Anfragen
 **When** ein angemeldeter Admin die Übersicht der Reset-Anfragen öffnet
-**Then** er sieht nur die offenen Anfragen — nicht verworfen, nicht erledigt und entweder mit letzter Anfrage vor höchstens 7 Tagen oder mit einem noch gültigen Reset-Link — jeweils mit Benutzername, E-Mail und Zeitpunkt der letzten Anfrage, die neueste zuerst; hat eine Anfrage bereits einen gültigen Reset-Link, sieht er „Link erzeugt, gültig bis <Ablaufzeitpunkt>“
+**Then** er sieht nur die offenen Anfragen — nicht verworfen, nicht erledigt und entweder mit letzter Anfrage vor höchstens 7 Tagen oder mit einem noch gültigen Reset-Link — jeweils mit Benutzername, E-Mail und Zeitpunkt der letzten Anfrage, die neueste zuerst; hat eine Anfrage bereits einen gültigen Reset-Link, sieht er „Link erzeugt, gültig bis <Ablaufzeitpunkt>“; ist eine Anfrage nicht mehr linkfähig, sieht er zusätzlich „kein neuer Link möglich, bis erneut angefragt“
 
 ### AC-08 (US-02, US-03, US-04) — authorization
 
@@ -126,19 +126,19 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 
 ### AC-09 (US-03) — happy path
 
-**Given** ein Account hat eine offene Reset-Anfrage
+**Given** ein Account hat eine linkfähige Reset-Anfrage (offen, letzte Anfrage höchstens 7 Tage her)
 **When** der Admin dafür einen Reset-Link erzeugt
-**Then** das System zeigt den Link mit einer Kopierfunktion und dem Ablaufzeitpunkt, der 6 Stunden nach der Erzeugung liegt; der Link wird nur dieses eine Mal angezeigt, und um ihn erneut zu schicken, erzeugt der Admin einen neuen Link (AC-11)
+**Then** das System zeigt den Link mit einer Kopierfunktion und dem Ablaufzeitpunkt, der 6 Stunden nach der Erzeugung liegt; der Link wird nur dieses eine Mal angezeigt, und um ihn erneut zu schicken, erzeugt der Admin einen neuen Link, solange die Anfrage linkfähig ist (AC-11)
 
 ### AC-10 (US-03) — domain invariant
 
 **Given** ein Account hat keine offene Reset-Anfrage, weil sie nie gestellt, verworfen, erledigt oder älter als 7 Tage ohne gültigen Reset-Link ist
 **When** der Admin versucht, dafür einen Reset-Link zu erzeugen
-**Then** das System erzeugt keinen Link und erklärt, dass ein Reset-Link nur für Accounts mit offener Reset-Anfrage möglich ist; ein bereits vorher erzeugter Link behält dagegen seine eigenen 6 Stunden, auch wenn die Anfrage inzwischen ihre 7 Tage erreicht hat; solange dieser Link gültig ist, bleibt die Anfrage offen, erscheint in der Übersicht und kann verworfen werden
+**Then** das System erzeugt keinen Link und erklärt, dass ein Reset-Link nur möglich ist, wenn der Account innerhalb der letzten 7 Tage eine Reset-Anfrage gestellt hat; ein bereits vorher erzeugter Link behält dagegen seine eigenen 6 Stunden, auch wenn die Anfrage inzwischen ihre 7 Tage erreicht hat; solange dieser Link gültig ist, bleibt die Anfrage offen, erscheint in der Übersicht und kann verworfen werden, aber auch für sie erzeugt das System keinen neuen Link, bis der Account erneut eine Reset-Anfrage stellt
 
 ### AC-11 (US-03) — domain invariant
 
-**Given** für einen Account wurde bereits ein noch gültiger Reset-Link erzeugt
+**Given** für einen Account mit linkfähiger Reset-Anfrage wurde bereits ein noch gültiger Reset-Link erzeugt
 **When** der Admin für denselben Account einen neuen Reset-Link erzeugt
 **Then** der vorherige Link ist sofort ungültig (höchstens ein gültiger Reset-Link je Account), und nur der neue funktioniert
 
@@ -192,22 +192,22 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 ## 6.1 Security / privacy
 
 - **Data classification:** confidential — der Reset-Link ist ein Zugang zu einem Account und damit gleichwertig zu einem Passwort.
-- **Personal data touched:** keine neuen personenbezogenen Felder; eine Reset-Anfrage verweist auf einen bestehenden Account und trägt Zeitstempel (erste Anfrage, letzte Anfrage, Erledigung bzw. Verwerfen); jeder Reset-Link bleibt auch nach Ablauf, Benutzung oder Ersetzen mit seinen Zeitstempeln (erzeugt, benutzt, entwertet) gespeichert, damit sich die KPIs in §7 messen lassen; die angezeigte Admin-Kontaktadresse ist eine bewusst veröffentlichte Konfiguration.
+- **Personal data touched:** keine neuen personenbezogenen Felder; gespeichert wird je Account nur der aktuelle Reset-Stand: die offene Reset-Anfrage mit Zeitpunkt der ersten und der letzten Anfrage sowie der aktuelle Reset-Link in nicht umkehrbarer Form mit Ablaufzeitpunkt. Erledigte, verworfene und ersetzte Stände werden überschrieben; es gibt keine Historie (Owner-Entscheidung, sad.md ADR-0003). Ein abgelaufener letzter Stand (Zeitpunkte der Anfrage, Link-Hash, Ablaufzeitpunkt) bleibt ohne Aufräumen unbegrenzt gespeichert, bis eine neue Anfrage, ein Verwerfen oder ein Reset ihn überschreibt — vom Owner bewusst akzeptiert, weil er keine neuen Personendaten enthält und der Hash nach Ablauf wertlos ist. Die angezeigte Admin-Kontaktadresse ist eine bewusst veröffentlichte Konfiguration.
 - **AuthZ/AuthN impact:** neue Admin-Fähigkeiten „Reset-Anfragen sehen“, „Reset-Anfrage verwerfen“ und „Reset-Link erzeugen“, jeweils nur mit Admin-Rolle. Öffentlich und ohne Anmeldung: Reset-Anfrage stellen, Reset-Link öffnen, neues Passwort setzen; die letzten beiden nur mit gültigem Reset-Link, der genau einen Account bestimmt.
 - **Abuse cases:**
   - Selbsternennung zum Admin, um sich selbst Reset-Links für fremde Accounts zu erzeugen: verhindert durch die Vorbedingung „Admin-Rolle absichern“ (Roadmap Schritt 1), die vor dem Go-live erledigt sein muss.
   - Abfragen, welche E-Mails registriert sind: bewusst akzeptiert, weil die offene Registrierung das schon heute verrät (Brief §6 Risiko 4).
   - Anfragen für fremde E-Mails bzw. Massenanfragen: höchstens eine offene Reset-Anfrage je Account begrenzt die Liste; der Admin verwirft verdächtige Anfragen und erzeugt Links nur nach persönlichem Kontakt.
-  - Ein Admin erzeugt sich einen Reset-Link für einen Account mit gleicher oder höherer Rolle (z. B. admin → super_admin), nachdem er selbst die Anfrage dafür gestellt hat: vom Owner im Clarify-Schritt bewusst akzeptiert; jeder Admin darf für jeden Account mit offener Reset-Anfrage einen Link erzeugen, weil alle Admins voll vertrauenswürdig sind. Kommt ein weniger vertrauenswürdiger Admin hinzu, ist diese Entscheidung neu zu treffen.
+  - Ein Admin erzeugt sich einen Reset-Link für einen Account mit gleicher oder höherer Rolle (z. B. admin → super_admin), nachdem er selbst die Anfrage dafür gestellt hat: vom Owner im Clarify-Schritt bewusst akzeptiert; jeder Admin darf für jeden Account mit linkfähiger Reset-Anfrage einen Link erzeugen, weil alle Admins voll vertrauenswürdig sind. Kommt ein weniger vertrauenswürdiger Admin hinzu, ist diese Entscheidung neu zu treffen.
   - Reset-Link bleibt im Messenger-Verlauf liegen oder wird weitergeleitet: einmal nutzbar, nach 6 Stunden ungültig, durch neueren Link oder Verwerfen sofort entwertet.
   - Raten von Reset-Links: ≥ 128 Bit Zufall; ein ungültiger Link verrät nicht, ob er abgelaufen, benutzt oder ersetzt ist.
 - **Security review:** Required — neue Berechtigungsgrenze (Admin-Fähigkeiten) und ein neuer Weg, Zugangsdaten zu ändern.
 
 ## 7. Metrics / KPIs
 
-- **Passwort-vergessen-Fälle ohne Datenbankeingriff** — baseline: 0 % (heute nur per Datenbankeingriff des Admins, owner-reported), target: 100 % der gemeldeten Fälle innerhalb von 3 Monaten nach Go-live. Messung: Anzahl erledigter Reset-Anfragen vs. vom Admin gemeldete Fälle.
-- **Median-Zeit von Reset-Anfrage bis erfolgreichem Reset** — baseline: TBD (kein Flow vorhanden; Messplan: Differenz der Zeitstempel erste Anfrage → Erledigung, ausgewertet 3 Monate nach Go-live), target: ≤ 24 h.
-- **Anteil erzeugter Reset-Links, die ungenutzt verfallen** — baseline: 0 (neu), target: ≤ 25 % in den ersten 3 Monaten. Messung: Links, die nach 6 Stunden unbenutzt abgelaufen sind, vs. alle erzeugten Links; durch einen neueren Link ersetzte oder durch Verwerfen entwertete Links zählen nicht als „ungenutzt verfallen“.
+- **Passwort-vergessen-Fälle ohne Datenbankeingriff** — baseline: 0 % (heute nur per Datenbankeingriff des Admins, owner-reported), target: 100 % der gemeldeten Fälle innerhalb von 3 Monaten nach Go-live. Messung: Strichliste des Admins — gemeldete Passwort-vergessen-Fälle vs. davon über einen Reset-Link gelöste Fälle.
+- **Median-Zeit von Reset-Anfrage bis erfolgreichem Reset** — baseline: TBD (kein Flow vorhanden; Messplan: Strichliste des Admins mit Datum und Uhrzeit von Meldung bzw. Anfrage und von der Bestätigung des Teilnehmers, dass er wieder drin ist, ausgewertet 3 Monate nach Go-live), target: ≤ 24 h.
+- **Anteil erzeugter Reset-Links, die ungenutzt verfallen** — baseline: 0 (neu), target: ≤ 25 % in den ersten 3 Monaten. Messung: Strichliste des Admins — Links, zu denen sich der Teilnehmer nicht innerhalb von 6 Stunden als „wieder drin“ meldet, vs. alle erzeugten Links; durch einen neueren Link ersetzte oder durch Verwerfen entwertete Links zählen nicht als „ungenutzt verfallen“.
 - **Neue Doppel-Accounts wegen vergessenem Passwort** — baseline: unbekannt (Messplan: Abfrage auf Accounts mit gleicher E-Mail ohne Beachtung der Schreibweise, siehe §8), target: 0 neue in 3 Monaten nach Go-live.
 
 ## 8. Open questions
