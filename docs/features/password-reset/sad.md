@@ -247,6 +247,160 @@ sequenceDiagram
 
 **Critical flow 4: asynchrone Verarbeitung** — N/A: Das Feature hat keine asynchronen Abläufe, keine Events und keinen Scheduler (ADR-0004).
 
+Die folgenden Abläufe ergänzt die Stufe `sequences`, damit jede User Story und jedes AC aus Spec §5 gezeigt ist. Ihre Teilnehmer sind generisch: `<user>` ist die handelnde Person (Teilnehmer, Besucher oder Admin), `<ui>` das Frontend, `<service>` das Backend mit dem Modul `user/password-reset` und `<data-store>` die Datenbank. Mit „persists“ markierte Notizen sind Schreibzugriffe für `data-model`.
+
+### Ablauf 5: Ergänzung zu Ablauf 1 — ungültige E-Mail-Eingabe (US-01, AC-04)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as <user>
+    participant U as <ui>
+    participant S as <service>
+    Note over P,U: Vorbedingung: Besucher hat das Formular Passwort vergessen geöffnet (Ablauf 1)
+    P->>U: sendet leeres Feld oder keine gültige E-Mail-Adresse
+    alt Formular erkennt die ungültige Eingabe
+        U-->>P: Hinweis, dass eine gültige E-Mail-Adresse nötig ist
+    else Eingabe erreicht das Backend trotzdem
+        U->>S: Reset-Anfrage mit ungültiger E-Mail
+        S->>S: Eingabeprüfung lehnt die E-Mail ab
+        S-->>U: Eingabe ungültig
+        U-->>P: Hinweis, dass eine gültige E-Mail-Adresse nötig ist
+    end
+    Note over P,S: Nachbedingung: keine Reset-Anfrage gespeichert, kein Zugriff auf den data-store
+```
+
+### Cross-cutting: Ablauf 6 — Admin-Aktion ohne Admin-Rolle (US-02, US-03, US-04, AC-08)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as <user>
+    participant U as <ui>
+    participant S as <service>
+    participant D as <data-store>
+    Note over P,S: Vorbedingung: Teilnehmer ohne Admin-Rolle oder nicht angemeldeter Besucher
+    P->>U: ruft Übersicht der Reset-Anfragen auf oder löst Link erzeugen bzw. Verwerfen aus
+    U->>S: Admin-Aktion mit Teilnehmer-Token oder ohne Token
+    S->>S: Anmeldung und Admin-Rolle prüfen, bevor die Aktion läuft
+    alt nicht angemeldet
+        S-->>U: Anmeldung erforderlich
+        U-->>P: keine Anfragen, kein Link, Verweis auf Login
+    else angemeldet, aber ohne Admin-Rolle
+        S-->>U: Aktion nicht erlaubt
+        U-->>P: keine Anfragen, kein Link, Hinweis auf fehlende Berechtigung
+    end
+    Note over S,D: kein Lese- oder Schreibzugriff auf den data-store
+    Note over P,S: Nachbedingung: keine Reset-Anfrage angezeigt, kein Link erzeugt, keine Anfrage verworfen
+```
+
+### Ablauf 7: Reset-Anfrage verwerfen (US-04, AC-12)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as <user>
+    participant U as <ui>
+    participant S as <service>
+    participant D as <data-store>
+    Note over A,S: Vorbedingung: Admin ist angemeldet und sieht die Übersicht der Reset-Anfragen (Ablauf 2)
+    A->>U: verwirft die Reset-Anfrage eines Accounts
+    U->>S: Reset-Anfrage verwerfen für Account
+    S->>D: bedingtes Update leert Anfrage und Link des Accounts, nur wenn die Anfrage offen ist
+    Note over S,D: persists Reset-Stand des Accounts (Anfrage verworfen, ein erzeugter Link entwertet)
+    alt Anfrage war offen
+        S-->>U: Anfrage verworfen
+        U-->>A: Anfrage verschwindet aus der Übersicht
+    else Anfrage ist nicht mehr offen
+        S-->>U: keine offene Anfrage
+        U-->>A: Hinweis und neu geladene Übersicht ohne diese Anfrage
+    end
+    Note over A,S: Nachbedingung: kein Link erzeugbar bis zu einer neuen Reset-Anfrage, ein vorher erzeugter Link ist ungültig
+```
+
+### Ablauf 8: Ergänzung zu Ablauf 3 — ungültiges neues Passwort (US-05, AC-14)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as <user>
+    participant U as <ui>
+    participant S as <service>
+    participant D as <data-store>
+    Note over P,U: Vorbedingung: Teilnehmer ist im Formular eines gültigen Reset-Links (Ablauf 3)
+    P->>U: gibt Passwort mit weniger als 8 Zeichen ein oder eine abweichende Wiederholung
+    alt Formular erkennt den Fehler
+        U-->>P: konkreter Grund, zu kurz oder Wiederholung stimmt nicht
+    else Eingabe erreicht das Backend trotzdem
+        U->>S: Passwort setzen mit Token
+        S->>S: prüft Mindestlänge 8 und Wiederholung vor jedem Datenbankzugriff
+        S-->>U: Eingabe ungültig mit konkretem Grund
+        U-->>P: konkreter Grund, Formular bleibt offen
+    end
+    Note over S,D: kein Schreibzugriff, der Reset-Stand des Accounts bleibt unverändert
+    Note over P,S: Nachbedingung: nichts gespeichert, der Link bleibt gültig und kann erneut verwendet werden
+```
+
+### Ablauf 9: Mit neuem Passwort anmelden (US-06, AC-16)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as <user>
+    participant U as <ui>
+    participant S as <service>
+    participant D as <data-store>
+    Note over P,S: Vorbedingung: Teilnehmer hat über einen Reset-Link ein neues Passwort gesetzt (Ablauf 3)
+    P->>U: meldet sich mit E-Mail in der gespeicherten Schreibweise und Passwort an
+    U->>S: Login mit E-Mail und Passwort
+    S->>D: liest Account zur E-Mail wie bisher beim Login
+    D-->>S: Account mit Passwort-Hash
+    S->>S: vergleicht Passwort mit dem gespeicherten Hash
+    alt neues Passwort
+        S-->>U: Anmeldung erfolgreich mit neuer Sitzung
+        U-->>P: angemeldet, kann weiter tippen
+    else altes oder falsches Passwort
+        S-->>U: Anmeldedaten falsch
+        U-->>P: Hinweis wie bei jedem fehlgeschlagenen Login
+    end
+    Note over P,S: Nachbedingung: bestehende Anmeldungen auf anderen Geräten bleiben gültig (Spec §3), der Login selbst bleibt unverändert
+```
+
+**Abdeckung (User Stories und ACs → Abläufe):**
+
+| Spec | Gezeigt in |
+|---|---|
+| US-01 | Ablauf 1, Ablauf 5 |
+| US-02 | Ablauf 2, Ablauf 6 |
+| US-03 | Ablauf 2, Ablauf 6 |
+| US-04 | Ablauf 7, Ablauf 6 |
+| US-05 | Ablauf 3, Ablauf 8 |
+| US-06 | Ablauf 9 |
+| AC-01 | Ablauf 1, Zweig „genau ein Account“ |
+| AC-02 | Ablauf 1, Lesen der Admin-Kontaktadresse („Adresse oder leer“) |
+| AC-03 | Ablauf 1, Zweig „kein Account“ |
+| AC-04 | Ablauf 5 |
+| AC-05 | Ablauf 1, Zweig „mehrere Accounts“ |
+| AC-06 | Ablauf 1, Schreibschritt „setzt letzte Anfrage auf jetzt, erste Anfrage nur ohne offene Anfrage“ |
+| AC-07 | Ablauf 2, Lesen der offenen Anfragen innerhalb von 7 Tagen |
+| AC-08 | Ablauf 6 (Cross-cutting, beide Zweige) |
+| AC-09 | Ablauf 2, Zweig „Anfrage offen“ |
+| AC-10 | Ablauf 2, Zweig „keine offene Anfrage“ |
+| AC-11 | Ablauf 2, Schreibschritt „alter Link wird überschrieben“ |
+| AC-12 | Ablauf 7 |
+| AC-13 | Ablauf 3, Zweig „eine Zeile geändert“ |
+| AC-14 | Ablauf 8 |
+| AC-15 | Ablauf 3, Zweig „Link ungültig“ |
+| AC-16 | Ablauf 9 |
+| AC-17 | Ablauf 3, Zweig „keine Zeile geändert“ |
+
+**Hinweise für design und data-model (nur markiert, kein ADR):**
+
+- Die Abläufe 1–3 aus `design` nennen konkrete Teilnehmer (Frontend, Backend `user/password-reset`, `tippspiel_prod`) und tragen keine „persists“-Notizen. Sie bleiben unverändert. Ihre Schreibschritte für `data-model`: Ablauf 1 schreibt die Zeitpunkte der Anfrage, Ablauf 2 Hash und Ablauf des Links, Ablauf 3 das Passwort und leert Link und Anfrage per bedingtem UPDATE.
+- Ablauf 7 braucht für das Verwerfen ein bedingtes Update „nur wenn die Anfrage offen ist“, analog zum Einlösen (ADR-0004). Ein eigenes ADR ist nicht nötig. Verwerfen leert den Stand ohne Historie (ADR-0003).
+- Ablauf 9 nutzt den bestehenden Login unverändert, es gibt keinen neuen Teilnehmer und keine Schemaänderung.
+- Für keinen Ablauf ist ein Teilnehmer nötig, den §5 nicht deklariert. Asynchrone Abläufe gibt es nicht (Critical flow 4).
+
 ## 7. Deployment view
 
 Keine neue Infrastruktur: Das Feature läuft in den bestehenden Containern aus `docker-compose.yml` (postgres, backend, frontend als nginx mit `/api`-Proxy), jeweils eine Instanz. Neu sind eine TypeORM-Migration, die die Reset-Spalten an `users` anfügt (Eintrag in `backend/migrations.txt`), die optionale Backend-Umgebungsvariable `PASSWORD_RESET_ADMIN_CONTACT` (in `.env.*` bzw. `docker-compose.yml`; leer bedeutet: nur Messenger-Hinweis) und ein Frontend-Release mit hochgezählter i18n-Cache-Version in `frontend/src/app/app.config.ts:25`, damit der Service Worker die neuen Routen und Texte ausliefert.
