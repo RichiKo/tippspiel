@@ -18,7 +18,7 @@ target_surfaces: [backend-service, web-frontend]
 **Top-3 quality goals (1-liners; full scenarios in §10):**
 
 1. **Sicherheit des Reset-Zugangs:** Reset-Links sind nicht erratbar und nur in nicht umkehrbarer Form gespeichert, nur ein Admin erzeugt sie, sie sind einmal nutzbar, und ein ungültiger Link verrät nicht, warum er ungültig ist.
-2. **Korrekte Gültigkeitsfristen:** Ein Reset-Link gilt genau 6 h ab Erzeugung, eine offene Reset-Anfrage 7 Tage ab der letzten Anfrage.
+2. **Korrekte Gültigkeitsfristen:** Ein Reset-Link gilt genau 6 h ab Erzeugung, eine Reset-Anfrage bleibt 7 Tage ab der letzten Anfrage offen und darüber hinaus, solange ihr Reset-Link gültig ist.
 3. **Antwortzeit:** Absenden einer Reset-Anfrage sowie Öffnen eines Reset-Links und Speichern des neuen Passworts bleiben innerhalb der p95-Ziele aus Spec §6.
 
 **Stakeholders.**
@@ -32,7 +32,7 @@ target_surfaces: [backend-service, web-frontend]
 
 **Decision overrides.**
 
-- Decision override: Reset-Zustand als Spalten an `users` ohne Historie (ADR-0003) — rationale: Owner-Entscheidung im design-Walk für die kleinste Schemaänderung; Spec §6.1 („jeder Reset-Link bleibt … gespeichert“) und die KPIs 1–3 aus Spec §7 sind damit nicht erfüllt, die Spec ist anzupassen (§11).
+- Decision overrides: keine offenen. Der frühere Override „Reset-Zustand ohne Historie (ADR-0003)“ ist seit 2026-12-13 aufgelöst: Die Spec wurde per `/sdd:specify` angepasst (§6.1 ohne Historie, KPIs 1–3 per Strichliste des Admins).
 
 ## 2. Constraints
 
@@ -68,7 +68,7 @@ target_surfaces: [backend-service, web-frontend]
 
 Teilnehmer des Tippspiels, die ihr Passwort vergessen haben, erhalten den Zugang zu ihrem Account zurück, ohne dass das System E-Mails verschickt. Die Identitätsprüfung und die Zustellung des Reset-Links laufen bewusst außerhalb des Systems: Der Admin kennt alle Teilnehmer persönlich und schickt den Link per Direktnachricht über einen Messenger oder per E-Mail aus seinem eigenen Postfach. Das System selbst bleibt ohne neue externe Abhängigkeit; die Vertrauensgrenze verläuft am öffentlichen Formular „Passwort vergessen?“ und am öffentlich aufrufbaren Reset-Link.
 
-<!-- brownfield: architecture-map.md (reflects_commit 634bd35; HEAD 52f2622 ändert nur spec.md) — NestJS-11-Backend + Angular-19-PWA hinter nginx, PostgreSQL 15, JWT ohne Revocation, kein Mailserver, kein Rate-Limiting -->
+<!-- brownfield: architecture-map.md (reflects_commit 634bd35; HEAD 2f6132b; alle Commits seit 634bd35 ändern nur Dokumente unter docs/) — NestJS-11-Backend + Angular-19-PWA hinter nginx, PostgreSQL 15, JWT ohne Revocation, kein Mailserver, kein Rate-Limiting -->
 
 **External systems (in / out):**
 
@@ -103,7 +103,7 @@ C4Context
 1. **Zielplattformen: Backend-Service plus Web-Frontend** — Das bestehende NestJS-Backend bekommt die Reset-Logik, die bestehende Angular-PWA das Formular „Passwort vergessen?“, die Seite zum Setzen des neuen Passworts und die Admin-Übersicht. So bleibt jede Admin-Fähigkeit an die Admin-Rolle gebunden (Qualitätsziel 1, AC-08). → [ADR-0001](adr/0001-build-as-backend-service-plus-web-frontend.md)
 2. **UI-Architektur: Integration in die bestehende Angular-SPA** — Drei standalone Komponenten mit lazy `loadComponent`-Route, gebaut aus Angular Material und `ui-lib` nach den Vorbildern Login (öffentliche Seiten) und `bonus-admin` (Admin-Übersicht); kein zweites UI-System. Die Alternative, die Seite hinter dem Reset-Link serverseitig als schlichtes HTML auszuliefern, ist verworfen, weil sie eine zweite UI-Technik ohne `ui-lib` und i18n einführen würde. Inline entschieden, kein ADR: Die Wahl folgt aus dem vorhandenen Stack.
 3. **Reset-Link als Zufalls-Token, gespeichert nur als SHA-256-Hash** — 256 Bit aus `crypto.randomBytes`, im Link base64url-kodiert; Einmaligkeit und Entwertung über den Datenbankzustand, kein signiertes JWT. Erfüllt das NFR „≥ 128 Bit Zufall; nur in nicht umkehrbarer Form gespeichert“ ohne geteilten Schlüssel (Qualitätsziel 1). → [ADR-0002](adr/0002-random-token-stored-as-sha256-hash.md)
-4. **Reset-Zustand als Spalten an `users`** — Je Account der aktuelle Stand von Reset-Anfrage (erste und letzte Anfrage) und Reset-Link (Hash, Ablaufzeitpunkt); ein neuer Stand überschreibt den alten. Kleinste Schemaänderung, und die Höchstens-eins-Invarianten sind strukturell erfüllt; bewusst ohne die von Spec §6.1 verlangte Historie (siehe §1 Decision override, §11). → [ADR-0003](adr/0003-reset-state-as-columns-on-users.md)
+4. **Reset-Zustand als Spalten an `users`** — Je Account der aktuelle Stand von Reset-Anfrage (erste und letzte Anfrage) und Reset-Link (Hash, Ablaufzeitpunkt); ein neuer Stand überschreibt den alten. Kleinste Schemaänderung, und die Höchstens-eins-Invarianten sind strukturell erfüllt; ohne Historie, wie Spec §6.1 es seit 2026-12-13 festlegt. → [ADR-0003](adr/0003-reset-state-as-columns-on-users.md)
 5. **Einlösen per bedingtem UPDATE, Fristen beim Lesen** — Ein Link wird mit einem einzigen bedingten UPDATE eingelöst, das zugleich das Passwort setzt und Link- und Anfragespalten leert; ein gleichzeitiger zweiter Versuch findet nichts mehr. Die 6 h und 7 Tage werden beim Lesen gegen eine injizierbare Uhr geprüft, ohne Scheduler (Qualitätsziel 2). → [ADR-0004](adr/0004-conditional-update-and-read-time-deadlines.md)
 
 Each tactical decision in later sections should trace to one of these seeds. Tactical decisions that *contradict* a strategic choice are red flags — surface them in §11.
@@ -177,6 +177,7 @@ sequenceDiagram
     Reset->>DB: sucht Accounts mit dieser E-Mail ohne Groß-/Kleinschreibung
     alt genau ein Account
         Reset->>DB: setzt letzte Anfrage auf jetzt, erste Anfrage nur ohne offene Anfrage
+        Note over Reset,DB: Link-Spalten bleiben unberührt, ein gültiger Link bleibt gültig (AC-06)
         Reset-->>Frontend: Anfrage eingegangen
         Frontend-->>Teilnehmer: Bestätigung und Hinweis, sich beim Admin zu melden
     else kein Account
@@ -199,12 +200,12 @@ sequenceDiagram
     Admin->>Frontend: öffnet Übersicht der Reset-Anfragen
     Frontend->>Reset: offene Reset-Anfragen mit Admin-Token
     Note over Reset: AuthGuard und AdminGuard prüfen die Rolle
-    Reset->>DB: liest Accounts mit letzter Anfrage innerhalb von 7 Tagen
+    Reset->>DB: liest offene Anfragen, letzte Anfrage innerhalb von 7 Tagen oder Link noch gültig
     Reset-->>Frontend: Anfragen, neueste zuerst, ggf. mit Link gültig bis
     Admin->>Frontend: erzeugt Reset-Link für einen Account
     Frontend->>Reset: Reset-Link erzeugen
-    Reset->>DB: speichert neuen Hash und Ablauf nur bei offener Anfrage, alter Link wird überschrieben
-    alt Anfrage offen
+    Reset->>DB: speichert neuen Hash und Ablauf nur bei offener Anfrage mit letzter Anfrage innerhalb von 7 Tagen, alter Link wird überschrieben
+    alt Anfrage linkfähig
         Reset-->>Frontend: Link im Klartext und Ablaufzeitpunkt, nur dieses eine Mal
         Frontend-->>Admin: Link mit Kopierfunktion
         Note over Admin: schickt den Link per Direktnachricht an den Teilnehmer
@@ -230,8 +231,9 @@ sequenceDiagram
         Frontend-->>Teilnehmer: Formular für neues Passwort
         Teilnehmer->>Frontend: neues Passwort und Wiederholung
         Frontend->>Reset: Passwort setzen mit Token
-        Reset->>Reset: prüft Mindestlänge 8 und Wiederholung, hasht mit bcrypt
+        Reset->>Reset: prüft Länge 8 bis 72 Zeichen und Wiederholung, hasht mit bcrypt
         Reset->>DB: bedingtes UPDATE setzt Passwort und leert Link und Anfrage, nur wenn Hash passt und Link nicht abgelaufen
+        Note over Reset,DB: Anfrage gilt als erledigt, auch wenn ihre letzte Anfrage älter als 7 Tage ist (AC-13)
         alt eine Zeile geändert
             Reset-->>Frontend: Erfolg mit gespeicherter E-Mail
             Frontend-->>Teilnehmer: Erfolg und Weg zum Login
@@ -328,12 +330,12 @@ sequenceDiagram
     participant S as <service>
     participant D as <data-store>
     Note over P,U: Vorbedingung: Teilnehmer ist im Formular eines gültigen Reset-Links (Ablauf 3)
-    P->>U: gibt Passwort mit weniger als 8 Zeichen ein oder eine abweichende Wiederholung
+    P->>U: gibt Passwort mit weniger als 8 oder mehr als 72 Zeichen ein oder eine abweichende Wiederholung
     alt Formular erkennt den Fehler
-        U-->>P: konkreter Grund, zu kurz oder Wiederholung stimmt nicht
+        U-->>P: konkreter Grund, zu kurz, zu lang oder Wiederholung stimmt nicht
     else Eingabe erreicht das Backend trotzdem
         U->>S: Passwort setzen mit Token
-        S->>S: prüft Mindestlänge 8 und Wiederholung vor jedem Datenbankzugriff
+        S->>S: prüft Länge 8 bis 72 Zeichen und Wiederholung vor jedem Datenbankzugriff
         S-->>U: Eingabe ungültig mit konkretem Grund
         U-->>P: konkreter Grund, Formular bleibt offen
     end
@@ -381,8 +383,8 @@ sequenceDiagram
 | AC-03 | Ablauf 1, Zweig „kein Account“ |
 | AC-04 | Ablauf 5 |
 | AC-05 | Ablauf 1, Zweig „mehrere Accounts“ |
-| AC-06 | Ablauf 1, Schreibschritt „setzt letzte Anfrage auf jetzt, erste Anfrage nur ohne offene Anfrage“ |
-| AC-07 | Ablauf 2, Lesen der offenen Anfragen innerhalb von 7 Tagen |
+| AC-06 | Ablauf 1, Schreibschritt „setzt letzte Anfrage auf jetzt, erste Anfrage nur ohne offene Anfrage“ und Notiz „Link-Spalten bleiben unberührt“ |
+| AC-07 | Ablauf 2, Lesen der offenen Anfragen (letzte Anfrage innerhalb von 7 Tagen oder Link noch gültig) |
 | AC-08 | Ablauf 6 (Cross-cutting, beide Zweige) |
 | AC-09 | Ablauf 2, Zweig „Anfrage offen“ |
 | AC-10 | Ablauf 2, Zweig „keine offene Anfrage“ |
@@ -397,6 +399,7 @@ sequenceDiagram
 **Hinweise für design und data-model (nur markiert, kein ADR):**
 
 - Die Abläufe 1–3 aus `design` nennen konkrete Teilnehmer (Frontend, Backend `user/password-reset`, `tippspiel_prod`) und tragen keine „persists“-Notizen. Sie bleiben unverändert. Ihre Schreibschritte für `data-model`: Ablauf 1 schreibt die Zeitpunkte der Anfrage, Ablauf 2 Hash und Ablauf des Links, Ablauf 3 das Passwort und leert Link und Anfrage per bedingtem UPDATE.
+- „Offen“ heißt in jedem Ablauf dasselbe Prädikat beim Lesen: Anfragespalten gesetzt und entweder letzte Anfrage innerhalb von 7 Tagen oder Link-Ablauf nach jetzt (Spec AC-07, AC-10; ADR-0004). Es gilt für die Übersicht (Ablauf 2), das Verwerfen (Ablauf 7) und die erste Anfrage (Ablauf 1). Ein **neuer** Link verlangt zusätzlich eine letzte Anfrage innerhalb von 7 Tagen (Ablauf 2); eine Anfrage, die nur noch durch ihren Link offen ist, lässt sich nicht per neuem Link verlängern.
 - Ablauf 7 braucht für das Verwerfen ein bedingtes Update „nur wenn die Anfrage offen ist“, analog zum Einlösen (ADR-0004). Ein eigenes ADR ist nicht nötig. Verwerfen leert den Stand ohne Historie (ADR-0003).
 - Ablauf 9 nutzt den bestehenden Login unverändert, es gibt keinen neuen Teilnehmer und keine Schemaänderung.
 - Für keinen Ablauf ist ein Teilnehmer nötig, den §5 nicht deklariert. Asynchrone Abläufe gibt es nicht (Critical flow 4).
@@ -423,14 +426,14 @@ Keine neue Infrastruktur: Das Feature läuft in den bestehenden Containern aus `
 | Concept | Convention | Where defined |
 |---|---|---|
 | Authentication | Globale `AuthMiddleware` liest `Authorization: Bearer` und setzt `req.user`; öffentlich ohne Anmeldung: Reset-Anfrage stellen, Admin-Kontaktadresse lesen, Reset-Link prüfen, neues Passwort setzen | `backend/src/user/middlewares/auth.middleware.ts:17-29` |
-| Authorization | Reset-Anfragen sehen, Reset-Link erzeugen, Anfrage verwerfen nur mit `@UseGuards(AuthGuard, AdminGuard)` (Rolle admin oder super_admin); jeder Admin darf für jeden Account mit offener Reset-Anfrage einen Link erzeugen (Spec §6.1, owner-accepted) | `backend/src/guards/admin.guard.ts:16`, `backend/src/user/user.controller.ts:51` |
-| Validation | `ValidationPipe` mit `whitelist`, `forbidNonWhitelisted`, `transform` am `PasswordResetController`; E-Mail per `@IsEmail`, neues Passwort mindestens 8 Zeichen, Wiederholung muss übereinstimmen (AC-04, AC-14) | `backend/src/notification/notification.controller.ts:23-31` |
+| Authorization | Reset-Anfragen sehen, Reset-Link erzeugen, Anfrage verwerfen nur mit `@UseGuards(AuthGuard, AdminGuard)` (Rolle admin oder super_admin); jeder Admin darf für jeden Account mit linkfähiger Reset-Anfrage einen Link erzeugen (Spec §6.1, owner-accepted) | `backend/src/guards/admin.guard.ts:16`, `backend/src/user/user.controller.ts:51` |
+| Validation | `ValidationPipe` mit `whitelist`, `forbidNonWhitelisted`, `transform` am `PasswordResetController`; E-Mail per `@IsEmail`, neues Passwort 8 bis 72 Zeichen (`@MinLength(8)`, `@MaxLength(72)`), Wiederholung muss übereinstimmen; keine weiteren Regeln, das bisherige Passwort ist erlaubt (AC-04, AC-14) | `backend/src/notification/notification.controller.ts:23-31` |
 | Error handling | Nest-`HttpException`-Subklassen mit kurzem englischem Text; jeder ungültige Reset-Link (abgelaufen, benutzt, ersetzt, verworfen, unbekannt) ergibt **denselben** Fehler ohne Grund (AC-15, AC-17) | `backend/src/tip/tip.service.ts:35-37`, hier |
 | Token-Transport | Token nur im URL-Fragment des Links und im JSON-Body der Requests, nie in Pfad oder Query; die Seite entfernt ihn nach dem Lesen aus der Adresszeile | [ADR-0005](adr/0005-token-in-url-fragment-and-request-body.md) |
 | Token-Speicherung | 256 Bit aus `crypto.randomBytes`, base64url im Link, in der DB nur `SHA-256(token)` mit UNIQUE-Index | [ADR-0002](adr/0002-random-token-stored-as-sha256-hash.md) |
 | Password hashing | Das neue Passwort hasht der `PasswordResetService` selbst mit bcrypt (Cost 10, wie der Entity-Hook), bevor er das bedingte UPDATE ausführt — Entity-Hooks laufen bei QueryBuilder-Updates nicht | `backend/src/user/user.entity.ts` (`hashPassword`), [ADR-0004](adr/0004-conditional-update-and-read-time-deadlines.md) |
 | Data exposure | Alle Reset-Spalten an `users` sind `select: false`, damit `buildUserResponse` (Spread der Entity) sie nie ausliefert; der Klartext-Token erscheint nur einmal in der Antwort an den Admin (AC-09) | `backend/src/user/user.service.ts:129-135`, [ADR-0003](adr/0003-reset-state-as-columns-on-users.md) |
-| Time | Injizierbare Uhr als Provider statt `new Date()`; Zeitstempel als `timestamptz`; Fristen werden beim Lesen geprüft | [ADR-0004](adr/0004-conditional-update-and-read-time-deadlines.md) |
+| Time | Injizierbare Uhr als Provider statt `new Date()`; Zeitstempel als `timestamptz`; Fristen werden beim Lesen geprüft; „offen“ ist ein gemeinsames Prädikat im Service (letzte Anfrage ≥ jetzt − 7 Tage oder Link-Ablauf > jetzt) | [ADR-0004](adr/0004-conditional-update-and-read-time-deadlines.md) |
 | E-Mail-Vergleich | Nur in der Reset-Anfrage ohne Groß-/Kleinschreibung (`lower()` auf beiden Seiten); mehrere Treffer → kein Speichern, Verweis an den Admin (AC-05); Login und Registrierung bleiben unverändert (Spec §3) | hier |
 | Logging | Nest-Logger; Ereignisse Reset-Anfrage, Link erzeugt, Anfrage verworfen, Passwort gesetzt mit Account-ID bzw. Admin-ID; nie Token, Link, Hash oder Passwort | hier |
 | ID strategy | Keine neuen IDs; Bezug über die numerische Account-ID von `users` | `backend/src/user/user.entity.ts:15-16` |
@@ -482,8 +485,8 @@ Each top-3 goal from §1 expanded into a full scenario. Zielwerte unverändert a
 
 **QG-2b. Fristen — Ablauf einer offenen Reset-Anfrage**
 - **When:** Der Admin öffnet die Übersicht oder will einen Link erzeugen.
-- **Then:** Eine Reset-Anfrage ist offen bis 7 Tage ab letzter Anfrage (Spec §6); ein vorher erzeugter Link behält seine eigenen 6 h (AC-10, AC-15).
-- **How verify:** Unit-Test mit fixierter Uhr (Spec §6): Anfrage bei letzter Anfrage + 7 Tage − 1 min sichtbar und linkfähig, bei + 7 Tage + 1 min nicht; ein bei + 6 Tage 23 h erzeugter Link ist bei + 7 Tage 1 h noch einlösbar.
+- **Then:** Eine Reset-Anfrage ist offen bis 7 Tage ab letzter Anfrage (Spec §6); ein vorher erzeugter Link behält seine eigenen 6 h, und solange er gültig ist, bleibt die Anfrage offen (AC-07, AC-10, AC-15).
+- **How verify:** Unit-Test mit fixierter Uhr (Spec §6): Anfrage ohne Link bei letzter Anfrage + 7 Tage − 1 min sichtbar und linkfähig, bei + 7 Tage + 1 min nicht; ein bei + 6 Tage 23 h erzeugter Link ist bei + 7 Tage 1 h noch einlösbar, die Anfrage ist dann noch sichtbar und verwerfbar, bei + 7 Tage 5 h 1 min nicht mehr; bei + 7 Tage 1 h wird für diese Anfrage kein neuer Link erzeugt.
 
 **QG-3a. Antwortzeit — Absenden einer Reset-Anfrage**
 - **When:** Ein Besucher sendet das Formular „Passwort vergessen?“ ab.
@@ -500,18 +503,18 @@ Each top-3 goal from §1 expanded into a full scenario. Zielwerte unverändert a
 | Risk / debt | Severity | Mitigation | Owner |
 |---|---|---|---|
 | Go-live vor Roadmap-Schritt 1 „Admin-Rolle absichern“: Jeder Account kann sich selbst die Admin-Rolle geben und sich Reset-Links für fremde Accounts erzeugen, also jeden Account übernehmen (Spec §6.1) | High | Release-Reihenfolge (§7): `admin-role-lockdown` ist vorher in Produktion; `/sdd:ship` prüft den Punkt vor dem Pull Request | Richard Kolyadko |
-| Spec und SAD widersprechen sich: Reset-Zustand ohne Historie (ADR-0003), damit sind Spec §6.1 („jeder Reset-Link bleibt … gespeichert“) und die KPIs 1–3 aus Spec §7 nicht erfüllt bzw. nicht messbar | Medium | Spec §6.1 und §7 per `/sdd:clarify password-reset` anpassen, vor `/sdd:data-model`; Decision override in §1 | Richard Kolyadko |
 | Bestehende Anmeldungen bleiben nach dem Reset gültig (JWT ohne `expiresIn` und ohne Revocation, `backend/src/user/user.service.ts:119-126`); ein verlorenes oder fremdes Gerät bleibt angemeldet | Medium | Non-goal laut Spec §3; Anlass für die Umsetzung klären (Spec §8), vor `/sdd:ship`; bei Bedarf eigener Roadmap-Schritt | Richard Kolyadko |
 | In Produktion gibt es eventuell Accounts, deren E-Mails sich nur in der Groß-/Kleinschreibung unterscheiden (`users.email` ohne UNIQUE, Spec §8) | Low | AC-05 verweist mehrdeutige Treffer an den Admin; Prüfabfrage auf Produktion vor `/sdd:data-model` | Richard Kolyadko |
 | Ein Admin kann sich für einen gleich- oder höherrangigen Account (z. B. super_admin) einen Reset-Link erzeugen, nachdem er die Anfrage selbst gestellt hat | Low | Vom Owner akzeptiert (Spec §6.1), alle Admins voll vertrauenswürdig; neu entscheiden, sobald ein weniger vertrauenswürdiger Admin hinzukommt | Richard Kolyadko |
 | Es gibt keine globale `ValidationPipe`; ein Controller ohne Pipe würde Zusatzfelder durchlassen (Ursache der Rollen-Lücke) | Low | Pipe mit `whitelist`/`forbidNonWhitelisted` am `PasswordResetController` (§8); E2E-Test mit unerlaubtem Zusatzfeld | Richard Kolyadko |
 | Der bcrypt-Hook der `UserEntity` speichert ein Passwort, das mit `$2b$` beginnt, ungehasht (Registrierung, `PUT /user`) | Low | Der Reset-Pfad hasht selbst mit bcrypt (§8) und ist nicht betroffen; Fix der anderen Pfade außerhalb dieses Features | Richard Kolyadko |
+| bcrypt verarbeitet nur 72 Byte; ein Passwort mit 72 Zeichen inklusive Umlauten oder anderen Mehrbyte-Zeichen ist länger und wird beim Hashen abgeschnitten (Spec AC-14 zählt Zeichen) | Low | Hinnehmen; bei Bedarf zusätzlich auf 72 Byte UTF-8 prüfen und die Meldung „zu lang“ wiederverwenden | Richard Kolyadko |
 | Eine alte PWA-Version im Service-Worker-Cache kennt die neuen Routen und Texte nicht | Low | Cache-Busting-Version in `app.config.ts:25` mit dem Release hochzählen (§7) | Richard Kolyadko |
 | Die Roadmap-Zone für Schritt 2 nennt `backend/src/password-reset/` (neu); die Reset-Logik liegt jetzt in `backend/src/user/password-reset/` (§5) | Low | Roadmap-Zone bei `/sdd:tasks` anpassen; Parallelität mit Schritt 1 prüfen, weil beide `backend/src/user/` berühren | Richard Kolyadko |
 | Deadline und Aufwandsbudget sind nicht festgelegt (§2) | Low | Festlegen, sobald der Anlass bekannt ist (Spec §8) | Richard Kolyadko |
 
 **Accepted debt (acceptable in v1, plan to fix later):**
-- Keine Historie von Reset-Anfragen und Reset-Links; ein neuer Stand überschreibt den alten (ADR-0003). Ein späterer Umbau auf eigene Tabellen oder eine Ereignis-Tabelle ist möglich, verlorene Historie nicht.
+- Keine Historie von Reset-Anfragen und Reset-Links; ein neuer Stand überschreibt den alten, ein abgelaufener letzter Stand bleibt bis dahin unbegrenzt stehen (ADR-0003, ADR-0004, Spec §6.1). Die KPIs 1–3 erhebt der Admin von Hand (Spec §7). Ein späterer Umbau auf eigene Tabellen oder eine Ereignis-Tabelle ist möglich, verlorene Historie nicht.
 - Bestehende Anmeldungen bleiben nach einem Reset gültig (Spec §3).
 - E-Mails werden nur im Formular „Passwort vergessen?“ ohne Groß-/Kleinschreibung verglichen; Login und Registrierung bleiben unverändert (Roadmap-Schritt 3).
 - Kein Rate-Limiting; Begrenzung allein über „höchstens eine offene Reset-Anfrage je Account“ (Spec §3).
@@ -524,12 +527,13 @@ Each top-3 goal from §1 expanded into a full scenario. Zielwerte unverändert a
 | Teilnehmer | Ein registrierter Account, der in Meisterschaften Spiele tippt; NOT Admin (ein Teilnehmer hat keine Verwaltungsrechte). |
 | Admin | Ein Account mit der Rolle admin oder super_admin, der Meisterschaften verwaltet und Reset-Links erzeugt; NOT Owner einer Meisterschaft. |
 | Reset-Anfrage | Die gespeicherte Bitte eines Accounts um einen Passwort-Reset, ausgelöst über das Formular „Passwort vergessen?“; berechtigt zu nichts, erlaubt dem Admin nur, einen Reset-Link zu erzeugen. Hier als Spalten an `users` (ADR-0003). |
-| Offene Reset-Anfrage | Eine Reset-Anfrage, die weder verworfen noch erledigt ist und deren letzte Anfrage höchstens 7 Tage zurückliegt; die Frist wird beim Lesen geprüft (ADR-0004). |
+| Offene Reset-Anfrage | Eine Reset-Anfrage, die weder verworfen noch erledigt ist und deren letzte Anfrage höchstens 7 Tage zurückliegt oder die einen noch gültigen Reset-Link hat (Spec AC-07, AC-10); die Fristen werden beim Lesen geprüft (ADR-0004). |
 | Reset-Link | Eine vom Admin erzeugte, einmal nutzbare und 6 Stunden gültige Adresse, über die ein Account ein neues Passwort setzt; Form `/reset-password#<token>` (ADR-0005). |
 | Token | Der zufällige Teil eines Reset-Links (256 Bit, base64url); nur der Admin sieht ihn einmal im Klartext, gespeichert wird nur sein SHA-256-Hash (ADR-0002). |
 | Gültiger Reset-Link | Ein Reset-Link, dessen Hash am Account gespeichert und dessen Ablaufzeitpunkt noch nicht erreicht ist; ein neuerer Link, das Verwerfen der Anfrage oder das Einlösen machen ihn ungültig. |
-| Einlösen | Das Setzen des neuen Passworts über einen gültigen Reset-Link; ein einziges bedingtes UPDATE, das den Link verbraucht und die Anfrage erledigt (ADR-0004). |
+| Einlösen | Das Setzen des neuen Passworts über einen gültigen Reset-Link; ein einziges bedingtes UPDATE, das den Link verbraucht und die Anfrage erledigt, auch wenn ihre letzte Anfrage älter als 7 Tage ist (AC-13, ADR-0004). |
 | Admin-Kontaktadresse | Die in `PASSWORD_RESET_ADMIN_CONTACT` konfigurierte, bewusst veröffentlichte Adresse, die das Formular „Passwort vergessen?“ zeigt. |
-| Höchstens eine offene Reset-Anfrage | Invariante: Ein Account hat höchstens eine offene Reset-Anfrage; eine erneute Anfrage aktualisiert nur den Zeitpunkt der letzten Anfrage. |
+| Höchstens eine offene Reset-Anfrage | Invariante: Ein Account hat höchstens eine offene Reset-Anfrage; eine erneute Anfrage aktualisiert nur den Zeitpunkt der letzten Anfrage, ein gültiger Reset-Link bleibt gültig (AC-06). |
 | Höchstens ein gültiger Reset-Link | Invariante: Ein Account hat höchstens einen gültigen Reset-Link; ein neu erzeugter Link entwertet den vorherigen. |
-| Link nur bei offener Anfrage | Invariante: Ein Reset-Link kann nur für einen Account mit offener Reset-Anfrage erzeugt werden. |
+| Linkfähige Reset-Anfrage | Eine offene Reset-Anfrage, deren letzte Anfrage höchstens 7 Tage zurückliegt; nur für sie kann ein Reset-Link erzeugt werden (CONTEXT.md). |
+| Link nur bei linkfähiger Anfrage | Invariante: Ein Reset-Link kann nur für einen Account mit linkfähiger Reset-Anfrage erzeugt werden. |
