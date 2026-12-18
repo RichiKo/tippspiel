@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/password-reset/components/reset-requests-admin/"]
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-13"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T24 — Admin-Aktionen „Link erzeugen“ und „Verwerfen“ während des Requests sperren

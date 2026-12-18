@@ -73,7 +73,7 @@
             <ui-button
               size="sm"
               [attr.data-testid]="'create-link-' + r.userId"
-              [disabled]="!r.linkable"
+              [disabled]="!r.linkable || busyUserId() === r.userId"
               (click)="createLink(r.userId)"
               >{{ 'passwordReset.admin.createLink' | translate }}</ui-button
             >
@@ -81,6 +81,7 @@
               size="sm"
               variant="danger"
               [attr.data-testid]="'discard-' + r.userId"
+              [disabled]="busyUserId() === r.userId"
               (click)="askDiscard(r)"
               >{{ 'passwordReset.admin.discard' | translate }}</ui-button
             >

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -42,6 +43,7 @@ export class ResetRequestsAdminComponent implements OnInit {
   } | null>(null);
   readonly copyState = signal<'idle' | 'copied' | 'failed'>('idle');
   readonly actionMessageKey = signal<string | null>(null);
+  readonly busyUserId = signal<number | null>(null);
   readonly discardTarget = signal<PasswordResetRequest | null>(null);
 
   ngOnInit(): void {
@@ -65,9 +67,14 @@ export class ResetRequestsAdminComponent implements OnInit {
   }
 
   createLink(userId: number): void {
+    if (this.busyUserId() !== null) return;
+    this.busyUserId.set(userId);
     this.actionMessageKey.set(null);
     this.copyState.set('idle');
-    this.service.createLink(userId).subscribe({
+    this.service
+      .createLink(userId)
+      .pipe(finalize(() => this.busyUserId.set(null)))
+      .subscribe({
       next: (res) => {
         this.generated.set({
           userId,
@@ -110,9 +117,13 @@ export class ResetRequestsAdminComponent implements OnInit {
   confirmDiscard(): void {
     const target = this.discardTarget();
     this.discardTarget.set(null);
-    if (!target) return;
+    if (!target || this.busyUserId() !== null) return;
+    this.busyUserId.set(target.userId);
     this.actionMessageKey.set(null);
-    this.service.discard(target.userId).subscribe({
+    this.service
+      .discard(target.userId)
+      .pipe(finalize(() => this.busyUserId.set(null)))
+      .subscribe({
       next: () => {
         if (this.generated()?.userId === target.userId) this.closeLink();
         this.reload();

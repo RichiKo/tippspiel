@@ -4,7 +4,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { ResetRequestsAdminComponent } from './reset-requests-admin.component';
 import { PasswordResetService } from '../../services/password-reset.service';
 import { PasswordResetRequest } from '../../types/password-reset.types';
@@ -373,5 +373,74 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
     );
     await click('create-link-1');
     expect(q('link-panel')!.textContent).toContain('reset-password#tok123');
+  });
+
+  describe('busy row (T24)', () => {
+    const rows = [req({}), req({ userId: 2, username: 'bob', email: 'b@x.de' })];
+    const isDisabled = (id: string) => {
+      const host = q(id)!;
+      const btn = (host.querySelector('button') ?? host) as HTMLButtonElement;
+      return btn.disabled || host.hasAttribute('disabled');
+    };
+
+    it('AC-11: double click on create link sends one request and locks only that row', async () => {
+      const pending = new Subject<{ token: string; expiresAt: string }>();
+      await setup(rows, { createLink: pending });
+      await click('create-link-1');
+      await click('create-link-1');
+      expect(createLink).toHaveBeenCalledTimes(1);
+      expect(isDisabled('create-link-1')).toBeTrue();
+      expect(isDisabled('discard-1')).toBeTrue();
+      expect(isDisabled('create-link-2')).toBeFalse();
+      expect(isDisabled('discard-2')).toBeFalse();
+    });
+
+    it('AC-11: double confirm of discard sends one request', async () => {
+      const pending = new Subject<void>();
+      await setup(rows, { discard: pending });
+      const cmp = fixture.componentInstance;
+      cmp.askDiscard(rows[0]);
+      cmp.confirmDiscard();
+      cmp.askDiscard(rows[0]);
+      cmp.confirmDiscard();
+      await settle();
+      expect(discard).toHaveBeenCalledTimes(1);
+      expect(isDisabled('create-link-1')).toBeTrue();
+      expect(isDisabled('discard-1')).toBeTrue();
+      expect(isDisabled('discard-2')).toBeFalse();
+    });
+
+    it('re-enables the row after a successful create', async () => {
+      const pending = new Subject<{ token: string; expiresAt: string }>();
+      await setup(rows, { createLink: pending });
+      await click('create-link-1');
+      pending.next({ token: 't', expiresAt: '2026-12-18T16:00:00.000Z' });
+      pending.complete();
+      await settle();
+      expect(isDisabled('create-link-1')).toBeFalse();
+      expect(isDisabled('discard-1')).toBeFalse();
+    });
+
+    it('re-enables the row after a failed create', async () => {
+      const pending = new Subject<{ token: string; expiresAt: string }>();
+      await setup(rows, { createLink: pending });
+      await click('create-link-1');
+      pending.error(new HttpErrorResponse({ status: 500 }));
+      await settle();
+      expect(isDisabled('create-link-1')).toBeFalse();
+      expect(isDisabled('discard-1')).toBeFalse();
+    });
+
+    it('re-enables the row after a failed discard', async () => {
+      const pending = new Subject<void>();
+      await setup(rows, { discard: pending });
+      const cmp = fixture.componentInstance;
+      cmp.askDiscard(rows[0]);
+      cmp.confirmDiscard();
+      pending.error(new HttpErrorResponse({ status: 500 }));
+      await settle();
+      expect(isDisabled('create-link-1')).toBeFalse();
+      expect(isDisabled('discard-1')).toBeFalse();
+    });
   });
 });

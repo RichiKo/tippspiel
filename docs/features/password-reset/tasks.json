@@ -468,7 +468,7 @@
         "frontend/src/app/password-reset/components/reset-requests-admin/"
       ],
       "file": "docs/features/password-reset/tasks/t24-fix-admin-actions-busy.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T25",
