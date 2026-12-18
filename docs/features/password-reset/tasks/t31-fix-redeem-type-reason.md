@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/password-reset.controller.ts", "ba
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-05"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T31 — Typfehler im Redeem-Body liefern genau einen Grund invalid

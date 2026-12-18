@@ -584,7 +584,7 @@
         "backend/src/user/password-reset/password-reset.controller.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t31-fix-redeem-type-reason.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T32",

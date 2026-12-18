@@ -234,6 +234,31 @@ describe('PasswordResetController HTTP API', () => {
     );
 
     it.each([
+      ['a number', 12345678],
+      ['an array', ['a'.repeat(8)]],
+      ['an object', { value: 'a'.repeat(8) }],
+    ])(
+      'G-05: password as %s on redeem -> exactly one reason invalid per field',
+      async (_label, value) => {
+        const res = await request(http())
+          .post('/password-reset/link/redeem')
+          .send({ token: 'abc', newPassword: value, newPasswordRepeat: value })
+          .expect(400);
+        const fields = fieldsOf(res.body) as Array<{
+          field: string;
+          reason: string;
+        }>;
+        expect(
+          [...fields].sort((a, b) => a.field.localeCompare(b.field)),
+        ).toEqual([
+          { field: 'newPassword', reason: 'invalid' },
+          { field: 'newPasswordRepeat', reason: 'invalid' },
+        ]);
+        noServiceCalls();
+      },
+    );
+
+    it.each([
       ['37 x a-umlaut (74 bytes)', 'ä'.repeat(37)],
       ['73 ASCII chars (73 bytes)', 'a'.repeat(73)],
     ])('AC-14: %s on redeem -> password_too_long', async (_label, password) => {

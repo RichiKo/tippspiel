@@ -43,12 +43,15 @@ function collectFields(
   return errors.flatMap((error) => {
     const field = prefix ? `${prefix}.${error.property}` : error.property;
     const keys = Object.keys(error.constraints ?? {});
-    const required = keys.some((key) => REASONS[key] === 'required');
-    const own = (
-      required ? keys.filter((k) => REASONS[k] === 'required') : keys
-    )
-      .slice(0, required ? 1 : undefined)
-      .map((key) => ({ field, reason: REASONS[key] ?? 'invalid' }));
+    // A missing value or a wrong type makes every other rule meaningless:
+    // report only that one reason for the field (required before invalid).
+    const exclusive =
+      keys.find((key) => REASONS[key] === 'required') ??
+      keys.find((key) => key === 'isString');
+    const own = (exclusive ? [exclusive] : keys).map((key) => ({
+      field,
+      reason: REASONS[key] ?? 'invalid',
+    }));
     return [...own, ...collectFields(error.children ?? [], field)];
   });
 }
