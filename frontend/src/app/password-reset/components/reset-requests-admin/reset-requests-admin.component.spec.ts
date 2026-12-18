@@ -1,3 +1,4 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -135,5 +136,242 @@ describe('ResetRequestsAdminComponent', () => {
     fixture.detectChanges();
     expect(listRequests).toHaveBeenCalledTimes(2);
     expect(el.textContent).toContain('alice');
+  });
+});
+
+describe('ResetRequestsAdminComponent actions (T13)', () => {
+  let fixture: ComponentFixture<ResetRequestsAdminComponent>;
+  let el: HTMLElement;
+  let listRequests: jasmine.Spy;
+  let createLink: jasmine.Spy;
+  let discard: jasmine.Spy;
+  let copy: jasmine.Spy;
+
+  const TT = {
+    passwordReset: {
+      admin: {
+        ...T.passwordReset.admin,
+        createLink: 'Link erzeugen',
+        copy: 'Kopieren',
+        copied: 'kopiert',
+        shownOnce: 'wird nur einmal angezeigt',
+        discard: 'Verwerfen',
+        notLinkableExplain: 'Reset-Link nur moeglich nach Anfrage der letzten 7 Tage',
+        notOpenHint: 'Anfrage ist nicht mehr offen',
+        copyFailed: 'Bitte manuell kopieren',
+      },
+      errors: T.passwordReset.errors,
+    },
+    common: { cancel: 'Abbrechen', delete: 'Loeschen' },
+  };
+
+  async function setup(
+    requests: PasswordResetRequest[],
+    opts: { createLink?: unknown; discard?: unknown; copyOk?: boolean } = {},
+  ): Promise<void> {
+    listRequests = jasmine.createSpy('listRequests').and.returnValue(of(requests));
+    createLink = jasmine
+      .createSpy('createLink')
+      .and.returnValue(
+        opts.createLink ??
+          of({ token: 'tok123', expiresAt: '2026-12-18T16:00:00.000Z' }),
+      );
+    discard = jasmine
+      .createSpy('discard')
+      .and.returnValue(opts.discard ?? of(undefined));
+    copy = jasmine.createSpy('copy').and.returnValue(opts.copyOk ?? true);
+    await TestBed.configureTestingModule({
+      imports: [ResetRequestsAdminComponent, TranslateModule.forRoot()],
+      providers: [
+        provideNoopAnimations(),
+        provideRouter([]),
+        {
+          provide: PasswordResetService,
+          useValue: { listRequests, createLink, discard },
+        },
+        { provide: Clipboard, useValue: { copy } },
+      ],
+    }).compileComponents();
+    const ts = TestBed.inject(TranslateService);
+    ts.setTranslation('de', TT);
+    ts.use('de');
+    fixture = TestBed.createComponent(ResetRequestsAdminComponent);
+    el = fixture.nativeElement as HTMLElement;
+    await settle();
+  }
+
+  async function settle(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const q = (id: string) => el.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  const click = async (id: string) => {
+    const host = q(id)!;
+    (host.querySelector('button') ?? host).click();
+    await settle();
+  };
+  const conflict = (code: string) =>
+    throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 409,
+          error: { code: `password_reset.${code}` },
+        }),
+    );
+
+  it('AC-09: creates link, shows origin/reset-password#token, expiry, once-hint', async () => {
+    await setup([req({})]);
+    await click('create-link-1');
+    expect(createLink).toHaveBeenCalledOnceWith(1);
+    const panel = q('link-panel')!;
+    expect(panel).not.toBeNull();
+    expect(panel.textContent).toContain(
+      `${window.location.origin}/reset-password#tok123`,
+    );
+    expect(panel.textContent).toContain('wird nur einmal angezeigt');
+    expect(panel.textContent).toMatch(/2026|18\.12\.|12\/18/);
+    expect(listRequests).toHaveBeenCalledTimes(2);
+  });
+
+  it('AC-09: copy button copies the full link and confirms', async () => {
+    await setup([req({})]);
+    await click('create-link-1');
+    await click('copy-link');
+    expect(copy).toHaveBeenCalledWith(
+      `${window.location.origin}/reset-password#tok123`,
+    );
+    expect(el.textContent).toContain('kopiert');
+  });
+
+  it('copy failure keeps link visible and hints manual copy', async () => {
+    await setup([req({})], { copyOk: false });
+    await click('create-link-1');
+    await click('copy-link');
+    expect(q('link-panel')!.textContent).toContain('reset-password#tok123');
+    expect(el.textContent).toContain('Bitte manuell kopieren');
+  });
+
+  it('closing the panel removes the token from the DOM', async () => {
+    await setup([req({})]);
+    await click('create-link-1');
+    await click('close-link');
+    expect(q('link-panel')).toBeNull();
+    expect(el.textContent).not.toContain('tok123');
+  });
+
+  it('AC-09: not linkable disables create button, no request', async () => {
+    await setup([req({ linkable: false })]);
+    const host = q('create-link-1')!;
+    const btn = host.querySelector('button') ?? host;
+    expect(
+      (btn as HTMLButtonElement).disabled ||
+        host.hasAttribute('disabled') ||
+        host.getAttribute('aria-disabled') === 'true',
+    ).toBeTrue();
+    btn.click();
+    await settle();
+    expect(createLink).not.toHaveBeenCalled();
+  });
+
+  it('AC-11: second create replaces the previous link', async () => {
+    await setup([req({ linkExpiresAt: '2026-12-18T12:00:00.000Z' })]);
+    await click('create-link-1');
+    createLink.and.returnValue(
+      of({ token: 'tok456', expiresAt: '2026-12-18T17:00:00.000Z' }),
+    );
+    await click('create-link-1');
+    const panels = el.querySelectorAll('[data-testid="link-panel"]');
+    expect(panels.length).toBe(1);
+    expect(panels[0].textContent).toContain('reset-password#tok456');
+    expect(el.textContent).not.toContain('tok123');
+  });
+
+  it('AC-10: 409 request_not_linkable explains, reloads, shows no link', async () => {
+    await setup([req({})], { createLink: conflict('request_not_linkable') });
+    await click('create-link-1');
+    expect(el.textContent).toContain('Reset-Link nur moeglich nach Anfrage der letzten 7 Tage');
+    expect(q('link-panel')).toBeNull();
+    expect(listRequests).toHaveBeenCalledTimes(2);
+  });
+
+  it('401/403 on create shows hint and no link', async () => {
+    await setup([req({})], {
+      createLink: throwError(() => new HttpErrorResponse({ status: 403 })),
+    });
+    await click('create-link-1');
+    expect(el.textContent).toContain('Dir fehlt die Berechtigung');
+    expect(q('link-panel')).toBeNull();
+  });
+
+  it('AC-12: discard asks for confirmation, confirm removes the row', async () => {
+    await setup([req({}), req({ userId: 2, username: 'bob', email: 'b@x.de' })]);
+    await click('discard-1');
+    expect(discard).not.toHaveBeenCalled();
+    expect(el.querySelector('app-confirmation-dialog [role="dialog"]')).not.toBeNull();
+    listRequests.and.returnValue(of([req({ userId: 2, username: 'bob', email: 'b@x.de' })]));
+    const confirmBtn = el.querySelector<HTMLElement>(
+      'app-confirmation-dialog .cd-actions ui-button[variant="danger"]',
+    )!;
+    (confirmBtn.querySelector('button') ?? confirmBtn).click();
+    await settle();
+    expect(discard).toHaveBeenCalledOnceWith(1);
+    expect(el.textContent).not.toContain('alice');
+    expect(el.textContent).toContain('bob');
+  });
+
+  it('AC-12: cancelled discard sends no request', async () => {
+    await setup([req({})]);
+    await click('discard-1');
+    const cancelBtn = el.querySelector<HTMLElement>(
+      'app-confirmation-dialog .cd-actions ui-button[variant="secondary"]',
+    )!;
+    (cancelBtn.querySelector('button') ?? cancelBtn).click();
+    await settle();
+    expect(discard).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('alice');
+  });
+
+  it('AC-12: 409 request_not_open shows hint and reloads', async () => {
+    await setup([req({})], { discard: conflict('request_not_open') });
+    await click('discard-1');
+    const confirmBtn = el.querySelector<HTMLElement>(
+      'app-confirmation-dialog .cd-actions ui-button[variant="danger"]',
+    )!;
+    (confirmBtn.querySelector('button') ?? confirmBtn).click();
+    await settle();
+    expect(el.textContent).toContain('Anfrage ist nicht mehr offen');
+    expect(listRequests).toHaveBeenCalledTimes(2);
+  });
+
+  it('AC-10: explanation stays visible when the reload after 409 returns an empty list', async () => {
+    await setup([req({})], { createLink: conflict('request_not_linkable') });
+    listRequests.and.returnValue(of([]));
+    await click('create-link-1');
+    expect(el.textContent).toContain('Keine offenen Anfragen.');
+    expect(el.textContent).toContain('Reset-Link nur moeglich nach Anfrage der letzten 7 Tage');
+  });
+
+  it('AC-12: not-open hint stays visible when the reload returns an empty list', async () => {
+    await setup([req({})], { discard: conflict('request_not_open') });
+    listRequests.and.returnValue(of([]));
+    await click('discard-1');
+    const confirmBtn = el.querySelector<HTMLElement>(
+      'app-confirmation-dialog .cd-actions ui-button[variant="danger"]',
+    )!;
+    (confirmBtn.querySelector('button') ?? confirmBtn).click();
+    await settle();
+    expect(el.textContent).toContain('Anfrage ist nicht mehr offen');
+    expect(el.textContent).toContain('Keine offenen Anfragen.');
+  });
+
+  it('AC-09: new link stays visible when the reload after creation fails', async () => {
+    await setup([req({})]);
+    listRequests.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+    await click('create-link-1');
+    expect(q('link-panel')!.textContent).toContain('reset-password#tok123');
   });
 });

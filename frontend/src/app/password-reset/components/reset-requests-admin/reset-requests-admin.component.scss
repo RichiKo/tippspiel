@@ -12,3 +12,13 @@
 .notice {
   padding: 12px 0;
 }
+
+.link {
+  word-break: break-all;
+  user-select: all;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}

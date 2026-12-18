@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/password-reset/components/reset-requests-admin/"]
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 73 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T13 — Reset-Link erzeugen mit Kopierfunktion und Anfrage verwerfen in der Admin-Übersicht

@@ -86,7 +86,7 @@
         "backend/src/user/password-reset/password-reset.service.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t04-app-admin-list-link-discard.md",
-      "status": "todo"
+      "status": "blocked"
     },
     {
       "id": "T5",
@@ -263,7 +263,7 @@
         "frontend/src/app/password-reset/components/reset-requests-admin/"
       ],
       "file": "docs/features/password-reset/tasks/t13-ui-admin-actions.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T14",

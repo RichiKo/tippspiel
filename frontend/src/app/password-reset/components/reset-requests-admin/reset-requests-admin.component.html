@@ -1,5 +1,29 @@
 <ui-page-header [title]="'passwordReset.admin.title' | translate" />
 
+@if (actionMessageKey()) {
+  <p class="notice" role="alert">{{ actionMessageKey()! | translate }}</p>
+}
+@if (generated(); as g) {
+  <ui-card data-testid="link-panel">
+    <p class="link" data-testid="link-text">{{ g.link }}</p>
+    <p>
+      {{ 'passwordReset.admin.linkValidUntil' | translate: { expiresAt: (g.expiresAt | date: 'short') } }}
+    </p>
+    <p>{{ 'passwordReset.admin.shownOnce' | translate }}</p>
+    <ui-button size="sm" data-testid="copy-link" (click)="copyLink()">{{
+      'passwordReset.admin.copy' | translate
+    }}</ui-button>
+    <ui-button size="sm" variant="secondary" data-testid="close-link" (click)="closeLink()">{{
+      'passwordReset.admin.close' | translate
+    }}</ui-button>
+    @if (copyState() === 'copied') {
+      <p role="status">{{ 'passwordReset.admin.copied' | translate }}</p>
+    } @else if (copyState() === 'failed') {
+      <p role="alert">{{ 'passwordReset.admin.copyFailed' | translate }}</p>
+    }
+  </ui-card>
+}
+
 @if (loading()) {
   <p>{{ 'dashboard.states.loading' | translate }}</p>
 } @else if (errorKey()) {
@@ -23,6 +47,7 @@
         <th>{{ 'passwordReset.admin.email' | translate }}</th>
         <th>{{ 'passwordReset.admin.lastRequestedAt' | translate }}</th>
         <th>{{ 'passwordReset.admin.link' | translate }}</th>
+        <th>{{ 'passwordReset.admin.actions' | translate }}</th>
       </tr>
     </thead>
     <tbody>
@@ -44,8 +69,35 @@
               }}</ui-badge>
             }
           </td>
+          <td class="actions">
+            <ui-button
+              size="sm"
+              [attr.data-testid]="'create-link-' + r.userId"
+              [disabled]="!r.linkable"
+              (click)="createLink(r.userId)"
+              >{{ 'passwordReset.admin.createLink' | translate }}</ui-button
+            >
+            <ui-button
+              size="sm"
+              variant="danger"
+              [attr.data-testid]="'discard-' + r.userId"
+              (click)="askDiscard(r)"
+              >{{ 'passwordReset.admin.discard' | translate }}</ui-button
+            >
+          </td>
         </tr>
       }
     </tbody>
   </table>
 }
+
+
+<app-confirmation-dialog
+  [visible]="!!discardTarget()"
+  [title]="'passwordReset.admin.discardTitle' | translate"
+  [message]="'passwordReset.admin.discardMessage' | translate: { username: discardTarget()?.username }"
+  [confirmLabel]="'passwordReset.admin.discard' | translate"
+  [cancelLabel]="'common.cancel' | translate"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="cancelDiscard()"
+/>

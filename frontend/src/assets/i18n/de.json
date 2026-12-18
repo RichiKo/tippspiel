@@ -910,7 +910,16 @@
       "notLinkable": "Kein neuer Link moeglich, bis erneut angefragt wird.",
       "linkShownOnce": "Dieser Link wird nur dieses eine Mal angezeigt und ist gueltig bis {{expiresAt}}.",
       "forbidden": "Dir fehlt die Berechtigung fuer diese Seite.",
-      "loginRequired": "Bitte melde dich an."
+      "loginRequired": "Bitte melde dich an.",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "copyFailed": "Kopieren fehlgeschlagen. Bitte markiere den Link und kopiere ihn manuell.",
+      "shownOnce": "Dieser Link wird nur einmal angezeigt.",
+      "close": "Schliessen",
+      "notLinkableExplain": "Ein Reset-Link ist nur moeglich, wenn der Account innerhalb der letzten 7 Tage eine Reset-Anfrage gestellt hat.",
+      "notOpenHint": "Die Anfrage ist nicht mehr offen. Die Uebersicht wurde neu geladen.",
+      "discardTitle": "Anfrage verwerfen",
+      "discardMessage": "Reset-Anfrage von {{username}} verwerfen? Ein erzeugter Link wird ungueltig."
     },
     "errors": {
       "account_not_found": "Zu dieser E-Mail gibt es keinen Account. Du kannst dich neu registrieren.",
