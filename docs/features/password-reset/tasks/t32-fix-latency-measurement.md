@@ -9,8 +9,8 @@ files_hint: ["backend/test/password-reset.latency.e2e-spec.ts"]
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-06"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T32 — p95-Werte der Latenz-Anleitung mit dem Migrations-Aufbau neu messen

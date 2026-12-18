@@ -39,7 +39,7 @@
 | T29 | 7-Tage-Grenze in requestReset gegen echte DB und im Unit-Test absichern | tests | Richard Kolyadko | S | — | done | COMMIT |
 | T30 | E2E-Interleave-Fall: Verwerfen zwischen Lesen und UPDATE in requestReset | tests | Richard Kolyadko | S | T29 | done | COMMIT |
 | T31 | Typfehler im Redeem-Body liefern genau einen Grund invalid | ports | Richard Kolyadko | S | — | done | COMMIT |
-| T32 | p95-Werte der Latenz-Anleitung mit dem Migrations-Aufbau neu messen | tests | Richard Kolyadko | S | T31 | in_progress | RED |
+| T32 | p95-Werte der Latenz-Anleitung mit dem Migrations-Aufbau neu messen | tests | Richard Kolyadko | S | T31 | done | COMMIT |
 | T33 | Passwort-Hinweistexte korrekt formulieren und Umlaute im Block passwordReset vereinheitlichen | ui | Richard Kolyadko | S | — | done | COMMIT |
 | T34 | Während einer Admin-Aktion alle Aktionen sperren statt Klicks still zu verwerfen | ui | Richard Kolyadko | S | — | todo | — |
 | T35 | „Erneut laden“ auf der Admin-Seite als ui-button | ui | Richard Kolyadko | S | T34 | todo | — |

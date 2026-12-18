@@ -37,7 +37,9 @@
 //      The p95 values are logged as "QG-3a request p95 = ..." and "QG-3b verify+redeem p95 = ...".
 //   4. Cleanup (removes all latency-* test accounts together with the database):
 //        docker rm -f pr-latency-app pr-latency-pg && docker network rm pr-latency
-//   Measured run (throwaway stack above): QG-3a request p95 = 4.6 ms, QG-3b verify+redeem p95 = 68.1 ms.
+//   Measured run 2026-12-18 (throwaway stack above, schema from the migrations incl.
+//   IDX_users_reset_token_hash and the three CHK_users_reset_* constraints, redeem with the
+//   pre-check before bcrypt): QG-3a request p95 = 5.1 ms, QG-3b verify+redeem p95 = 65.3 ms.
 const baseUrl = process.env.PASSWORD_RESET_LATENCY_BASE_URL?.replace(/\/$/, '');
 const adminEmail = process.env.PASSWORD_RESET_LATENCY_ADMIN_EMAIL;
 const adminPassword = process.env.PASSWORD_RESET_LATENCY_ADMIN_PASSWORD;
