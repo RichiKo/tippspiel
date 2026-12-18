@@ -84,6 +84,18 @@ describe('ResetRequestsAdminComponent', () => {
     expect(text).toMatch(/2026|10\.12\.|12\/10/);
   });
 
+  it('G-09: page padding shrinks on mobile like ranking / bonus-overview', async () => {
+    const el = await setup(of([req({})]));
+    const view = el.querySelector('section.reset-requests-view') as HTMLElement;
+    const w = window.innerWidth;
+    const expected = window.matchMedia('(max-width: 430px)').matches
+      ? '12px'
+      : window.matchMedia('(max-width: 767px)').matches
+        ? '16px'
+        : '24px';
+    expect(getComputedStyle(view).paddingTop).withContext(`width=${w}`).toBe(expected);
+  });
+
   it('F-15: page is wrapped in reset-requests-view and the table scrolls horizontally', async () => {
     const el = await setup(of([req({})]));
     expect(el.querySelector('section.reset-requests-view')).not.toBeNull();

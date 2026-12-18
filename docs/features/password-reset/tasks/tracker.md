@@ -43,7 +43,7 @@
 | T33 | Passwort-Hinweistexte korrekt formulieren und Umlaute im Block passwordReset vereinheitlichen | ui | Richard Kolyadko | S | — | done | COMMIT |
 | T34 | Während einer Admin-Aktion alle Aktionen sperren statt Klicks still zu verwerfen | ui | Richard Kolyadko | S | — | done | COMMIT |
 | T35 | „Erneut laden“ auf der Admin-Seite als ui-button | ui | Richard Kolyadko | S | T34 | done | COMMIT |
-| T36 | Mobile Abstände für Admin-Seite und Auth-Panel, .auth-panel nur einmal definieren | ui | Richard Kolyadko | S | T35 | todo | — |
+| T36 | Mobile Abstände für Admin-Seite und Auth-Panel, .auth-panel nur einmal definieren | ui | Richard Kolyadko | S | T35 | done | COMMIT |
 | T37 | Auth-Formularstile im Partial zusammenführen, register darauf umstellen | ui | Richard Kolyadko | S | T36 | todo | — |
 | T38 | Zustandswechsel auf „Passwort setzen“ für Screenreader ansagen | ui | Richard Kolyadko | S | T37 | todo | — |
 

@@ -1,3 +1,5 @@
+@use 'auth-panel' as panel;
+
 .auth-page {
   min-height: 100vh;
   padding: 24px;
@@ -115,11 +117,7 @@
 }
 
 .auth-panel {
-  border-radius: 20px;
-  background: var(--ts-surface);
-  border: 1px solid var(--ts-border);
-  box-shadow: 0 8px 24px rgba(31, 41, 55, 0.08);
-  padding: 32px;
+  @include panel.auth-panel;
   align-self: center;
 }
 
@@ -206,10 +204,6 @@
 
   .auth-hero__image {
     width: clamp(150px, 34vw, 220px);
-  }
-
-  .auth-panel {
-    padding: 20px 16px;
   }
 
   .auth-hero__stats {

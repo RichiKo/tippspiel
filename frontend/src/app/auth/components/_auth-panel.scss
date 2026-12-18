@@ -1,0 +1,14 @@
+// The auth card surface, shared by the landing page and the standalone auth pages
+// (forgot / reset password). A mixin, not a class, so it emits no CSS where it is
+// only @use'd: auth-landing must not inherit the classes of _auth-shared.
+@mixin auth-panel {
+  border-radius: var(--ts-radius-xl);
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-border);
+  box-shadow: 0 8px 24px rgba(31, 41, 55, 0.08);
+  padding: var(--ts-space-8);
+
+  @media (max-width: 1023px) {
+    padding: var(--ts-space-5) var(--ts-space-4);
+  }
+}

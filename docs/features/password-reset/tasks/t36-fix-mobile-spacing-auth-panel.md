@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/password-reset/components/reset-requests-admin/re
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-09"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T36 — Mobile Abstände für Admin-Seite und Auth-Panel, .auth-panel nur einmal definieren

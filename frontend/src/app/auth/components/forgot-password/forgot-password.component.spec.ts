@@ -64,6 +64,16 @@ describe('ForgotPasswordComponent', () => {
     expect(page!.querySelector(':scope > .auth-panel')).not.toBeNull();
   });
 
+  it('G-09: auth panel uses the landing page padding, smaller on narrow viewports', async () => {
+    await create();
+    const panel = fixture.nativeElement.querySelector('.auth-panel') as HTMLElement;
+    const narrow = window.matchMedia('(max-width: 1023px)').matches;
+    const style = getComputedStyle(panel);
+    expect(style.borderTopLeftRadius).toBe('20px');
+    expect(style.paddingTop).withContext(`narrow=${narrow}, width=${window.innerWidth}`).toBe(narrow ? '20px' : '32px');
+    expect(style.paddingLeft).toBe(narrow ? '16px' : '32px');
+  });
+
   it('AC-02: shows contact address and messenger hint', async () => {
     await create('admin@example.test');
     expect(text()).toContain('admin@example.test');

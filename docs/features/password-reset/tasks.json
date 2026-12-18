@@ -668,7 +668,7 @@
         "frontend/src/app/auth/components/auth-landing.component.scss"
       ],
       "file": "docs/features/password-reset/tasks/t36-fix-mobile-spacing-auth-panel.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T37",

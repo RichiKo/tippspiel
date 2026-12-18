@@ -42,3 +42,15 @@
   display: flex;
   gap: var(--ts-space-2);
 }
+
+@media (max-width: 767px) {
+  .reset-requests-view {
+    padding: var(--ts-space-4);
+  }
+}
+
+@media (max-width: 430px) {
+  .reset-requests-view {
+    padding: var(--ts-space-3);
+  }
+}
