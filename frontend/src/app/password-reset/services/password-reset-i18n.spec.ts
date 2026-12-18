@@ -1,0 +1,35 @@
+type Json = { [key: string]: Json | string };
+
+function flatKeys(node: Json | string, prefix = ''): string[] {
+  if (typeof node === 'string') {
+    return [prefix];
+  }
+  return Object.keys(node).flatMap((k) =>
+    flatKeys(node[k], prefix ? `${prefix}.${k}` : k),
+  );
+}
+
+describe('password-reset i18n', () => {
+  async function load(lang: string): Promise<Json> {
+    const res = await fetch(`/assets/i18n/${lang}.json`);
+    return (await res.json()) as Json;
+  }
+
+  it('de.json and uk.json have the same passwordReset key set', async () => {
+    const de = await load('de');
+    const uk = await load('uk');
+    const deKeys = flatKeys(de['passwordReset'], 'passwordReset').sort();
+    const ukKeys = flatKeys(uk['passwordReset'], 'passwordReset').sort();
+    expect(deKeys.length).toBeGreaterThan(0);
+    expect(ukKeys).toEqual(deKeys);
+    expect(deKeys).toContain('passwordReset.errors.link_invalid');
+    expect(deKeys).toContain('passwordReset.admin.linkValidUntil');
+  });
+
+  it('both languages have auth.login.forgotPassword', async () => {
+    for (const lang of ['de', 'uk']) {
+      const json = await load(lang);
+      expect(flatKeys(json['auth'], 'auth')).toContain('auth.login.forgotPassword');
+    }
+  });
+});

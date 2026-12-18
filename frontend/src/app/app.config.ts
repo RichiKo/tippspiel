@@ -22,7 +22,7 @@ import {
 import { MondayFirstNativeDateAdapter } from './shared/adapters/monday-first-native-date-adapter';
 import { provideServiceWorker } from '@angular/service-worker';
 
-const TRANSLATION_ASSET_VERSION = '20261105-push';
+const TRANSLATION_ASSET_VERSION = '20261218-password-reset';
 
 class AppTranslateLoader implements TranslateLoader {
   constructor(private readonly http: HttpClient) {}

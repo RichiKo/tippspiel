@@ -183,7 +183,7 @@
         "frontend/src/app/app.config.ts"
       ],
       "file": "docs/features/password-reset/tasks/t09-ui-client-i18n.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T10",

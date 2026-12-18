@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/password-reset/services/", "frontend/src/app/pass
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 63 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T9 — Frontend-Client, Typen und alle i18n-Texte für den Passwort-Reset anlegen

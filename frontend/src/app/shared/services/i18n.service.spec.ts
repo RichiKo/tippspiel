@@ -84,7 +84,7 @@ describe('App translation loader', () => {
       ukrainianRequests.every(
         (request) =>
           request.request.urlWithParams ===
-          './assets/i18n/uk.json?v=20261105-push',
+          './assets/i18n/uk.json?v=20261218-password-reset',
       ),
     ).toBeTrue();
     requests.forEach((request) => request.flush({}));
