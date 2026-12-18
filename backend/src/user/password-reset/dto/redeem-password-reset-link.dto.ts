@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsDefined, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { MaxPasswordBytes } from './max-bytes.validator';
 import { MatchesField } from './matches-field.validator';
 
 export class RedeemPasswordResetLinkDto {
@@ -6,11 +7,15 @@ export class RedeemPasswordResetLinkDto {
   @IsNotEmpty()
   token!: string;
 
+  @IsDefined()
+  @IsNotEmpty()
   @IsString()
   @MinLength(8)
-  @MaxLength(72)
+  @MaxPasswordBytes()
   newPassword!: string;
 
+  @IsDefined()
+  @IsNotEmpty()
   @IsString()
   @MatchesField('newPassword')
   newPasswordRepeat!: string;

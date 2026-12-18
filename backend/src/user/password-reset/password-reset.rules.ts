@@ -30,3 +30,10 @@ export function isRequestOpen(state: ResetState, now: Date): boolean {
     (isRequestLinkable(state, now) || isLinkValid(state, now))
   );
 }
+
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_BYTES = 72;
+
+export function exceedsPasswordMaxBytes(password: string): boolean {
+  return Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES;
+}

@@ -357,7 +357,7 @@
         "backend/src/user/password-reset/password-reset.controller.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t18-fix-redeem-dto-validation.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T19",

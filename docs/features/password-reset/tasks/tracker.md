@@ -25,7 +25,7 @@
 | T15 | API-, ERD- und Deployment-Doku für den Passwort-Reset nachziehen | docs | Richard Kolyadko | S | T6 | done | COMMIT |
 | T16 | requestReset als ein bedingtes UPDATE ohne vorheriges Lesen umbauen | app | Richard Kolyadko | S | — | done | COMMIT |
 | T17 | redeem prüft den Token günstig vor dem bcrypt-Hashing | app | Richard Kolyadko | S | T16 | done | COMMIT |
-| T18 | Pflichtfelder und Byte-Grenze im Redeem-DTO prüfen | ports | Richard Kolyadko | S | — | todo | — |
+| T18 | Pflichtfelder und Byte-Grenze im Redeem-DTO prüfen | ports | Richard Kolyadko | S | — | done | COMMIT |
 | T19 | UNIQUE-Index auf resetTokenHash in der UserEntity abbilden und Latenz-Anleitung auf Migrationen umstellen | migration | Richard Kolyadko | S | — | todo | — |
 | T20 | Formular „Passwort vergessen?“: Link zur Registrierung und Admin-Kontakt in beiden Zuständen | ui | Richard Kolyadko | M | — | todo | — |
 | T21 | Seite „Passwort setzen“: eigener Fehlerzustand mit „Erneut versuchen“ bei Netzwerk- und Serverfehlern | ui | Richard Kolyadko | S | — | todo | — |

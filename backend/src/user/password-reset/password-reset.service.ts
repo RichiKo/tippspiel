@@ -7,9 +7,11 @@ import { UserEntity } from '../user.entity';
 import { CLOCK, Clock } from './clock.provider';
 import { PasswordResetException } from './password-reset.errors';
 import {
+  exceedsPasswordMaxBytes,
   isLinkValid,
   isRequestLinkable,
   linkExpiry,
+  PASSWORD_MIN_LENGTH,
   REQUEST_TTL_MS,
 } from './password-reset.rules';
 import { generateResetToken, hashResetToken } from './reset-token';
@@ -32,8 +34,6 @@ export interface PasswordResetRedeemed {
   email: string;
 }
 
-const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 72;
 const BCRYPT_COST = 10;
 
 @Injectable()
@@ -192,7 +192,7 @@ export class PasswordResetService {
     if (newPassword.length < PASSWORD_MIN_LENGTH) {
       fields.push({ field: 'newPassword', reason: 'password_too_short' });
     }
-    if (newPassword.length > PASSWORD_MAX_LENGTH) {
+    if (exceedsPasswordMaxBytes(newPassword)) {
       fields.push({ field: 'newPassword', reason: 'password_too_long' });
     }
     if (newPassword !== newPasswordRepeat) {

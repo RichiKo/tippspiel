@@ -635,6 +635,12 @@ describe('PasswordResetService (verify + redeem)', () => {
     it.each([
       ['7 chars', 'a'.repeat(7), 'a'.repeat(7), ['password_too_short']],
       ['73 chars', 'a'.repeat(73), 'a'.repeat(73), ['password_too_long']],
+      [
+        '37 umlauts (74 bytes, 37 chars)',
+        'ä'.repeat(37),
+        'ä'.repeat(37),
+        ['password_too_long'],
+      ],
       ['mismatch', PASSWORD, PASSWORD + 'x', ['password_mismatch']],
       [
         'too short and mismatch',
@@ -659,6 +665,12 @@ describe('PasswordResetService (verify + redeem)', () => {
         expect(qb.execute).not.toHaveBeenCalled();
       },
     );
+
+    it('AC-14: 36 umlauts (72 bytes) are accepted', async () => {
+      await expect(
+        service.redeem(TOKEN, 'ä'.repeat(36), 'ä'.repeat(36)),
+      ).resolves.toEqual({ email: 'Anna@Example.test' });
+    });
 
     it('AC-14: 8 and 72 characters are accepted', async () => {
       await expect(

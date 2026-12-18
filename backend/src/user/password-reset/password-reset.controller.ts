@@ -32,7 +32,7 @@ const REASONS: Record<string, string> = {
   isDefined: 'required',
   whitelistValidation: 'not_allowed',
   minLength: 'password_too_short',
-  maxLength: 'password_too_long',
+  maxPasswordBytes: 'password_too_long',
   matchesField: 'password_mismatch',
 };
 

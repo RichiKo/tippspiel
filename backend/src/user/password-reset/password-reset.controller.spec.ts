@@ -199,6 +199,73 @@ describe('PasswordResetController HTTP API', () => {
       noServiceCalls();
     });
 
+    it.each([
+      [
+        'both password fields',
+        { token: 'abc' },
+        ['newPassword', 'newPasswordRepeat'],
+      ],
+      [
+        'the repeat only',
+        { token: 'abc', newPassword: 'a'.repeat(8) },
+        ['newPasswordRepeat'],
+      ],
+      [
+        'the password only',
+        { token: 'abc', newPasswordRepeat: 'a'.repeat(8) },
+        ['newPassword'],
+      ],
+    ])(
+      'AC-14: missing %s on redeem -> only reason required',
+      async (_label, body, missing) => {
+        const res = await request(http())
+          .post('/password-reset/link/redeem')
+          .send(body)
+          .expect(400);
+        const fields = fieldsOf(res.body) as Array<{
+          field: string;
+          reason: string;
+        }>;
+        expect(
+          [...fields].sort((a, b) => a.field.localeCompare(b.field)),
+        ).toEqual(missing.map((field) => ({ field, reason: 'required' })));
+        noServiceCalls();
+      },
+    );
+
+    it.each([
+      ['37 x a-umlaut (74 bytes)', 'ä'.repeat(37)],
+      ['73 ASCII chars (73 bytes)', 'a'.repeat(73)],
+    ])('AC-14: %s on redeem -> password_too_long', async (_label, password) => {
+      const res = await request(http())
+        .post('/password-reset/link/redeem')
+        .send({
+          token: 'abc',
+          newPassword: password,
+          newPasswordRepeat: password,
+        })
+        .expect(400);
+      expect(fieldsOf(res.body)).toEqual([
+        { field: 'newPassword', reason: 'password_too_long' },
+      ]);
+      noServiceCalls();
+    });
+
+    it.each([
+      ['36 x a-umlaut (72 bytes)', 'ä'.repeat(36)],
+      ['72 ASCII chars (72 bytes)', 'a'.repeat(72)],
+    ])('AC-14: %s on redeem -> accepted', async (_label, password) => {
+      await request(http())
+        .post('/password-reset/link/redeem')
+        .send({
+          token: 'abc',
+          newPassword: password,
+          newPasswordRepeat: password,
+        })
+        .expect(200);
+      expect(service.redeem).toHaveBeenCalledTimes(1);
+    });
+
     it('rejects a missing token on verify', async () => {
       await request(http())
         .post('/password-reset/link/verify')

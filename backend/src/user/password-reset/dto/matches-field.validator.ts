@@ -18,7 +18,8 @@ export function MatchesField(
       validator: {
         validate(value: unknown, args: ValidationArguments): boolean {
           const [related] = args.constraints as [string];
-          return value === (args.object as Record<string, unknown>)[related];
+          const other = (args.object as Record<string, unknown>)[related];
+          return other == null || value === other;
         },
       },
     });

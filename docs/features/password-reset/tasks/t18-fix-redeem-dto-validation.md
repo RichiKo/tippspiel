@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/dto/redeem-password-reset-link.dto
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-09, F-10"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T18 — Pflichtfelder und Byte-Grenze im Redeem-DTO prüfen
