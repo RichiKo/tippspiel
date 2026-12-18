@@ -1,3 +1,5 @@
+import { getMetadataArgsStorage } from 'typeorm';
+import { UserEntity } from './user.entity';
 import { UserService } from './user.service';
 
 describe('UserService', () => {
@@ -24,5 +26,29 @@ describe('UserService', () => {
       order: { username: 'ASC' },
     });
     expect(result).toEqual([{ id: 1, username: 'Anna', image: 'anna.png' }]);
+  });
+
+  describe('reset columns on UserEntity (AC-06, AC-11)', () => {
+    const expected: Record<string, { type: string; length?: number }> = {
+      resetFirstRequestedAt: { type: 'timestamptz' },
+      resetLastRequestedAt: { type: 'timestamptz' },
+      resetTokenHash: { type: 'varchar', length: 64 },
+      resetTokenExpiresAt: { type: 'timestamptz' },
+    };
+
+    it.each(Object.keys(expected))(
+      'maps %s as nullable select:false column',
+      (name) => {
+        const col = getMetadataArgsStorage().columns.find(
+          (c) => c.target === UserEntity && c.propertyName === name,
+        );
+
+        expect(col).toBeDefined();
+        expect(col?.options.select).toBe(false);
+        expect(col?.options.nullable).toBe(true);
+        expect(col?.options.type).toBe(expected[name].type);
+        expect(col?.options.length).toBe(expected[name].length);
+      },
+    );
   });
 });

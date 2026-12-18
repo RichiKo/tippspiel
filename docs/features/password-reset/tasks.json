@@ -19,7 +19,7 @@
         "backend/src/user/user.service.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t01-migration-reset-columns.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T2",

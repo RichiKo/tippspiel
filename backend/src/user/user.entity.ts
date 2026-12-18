@@ -34,6 +34,18 @@ export class UserEntity {
   @Column({ select: false })
   password: string;
 
+  @Column({ type: 'timestamptz', nullable: true, select: false })
+  resetFirstRequestedAt: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true, select: false })
+  resetLastRequestedAt: Date | null;
+
+  @Column({ type: 'varchar', length: 64, nullable: true, select: false })
+  resetTokenHash: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true, select: false })
+  resetTokenExpiresAt: Date | null;
+
   @OneToMany(() => MembershipEntity, (membership) => membership.user)
   memberships: MembershipEntity[];
 

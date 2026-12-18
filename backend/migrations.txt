@@ -52,3 +52,8 @@ Erstellt push_subscriptions, notification_dispatches und notification_deliveries
 Migration vor dem Frontend-Release ausfuehren: npm run db:run:prod
 Push bleibt ohne PUSH_ENABLED=true und gueltige VAPID-Konfiguration deaktiviert.
 Rollback: npm run db:revert:prod (loescht Subscriptions und Versandhistorie).
+
+Passwort-Reset (1794000000000-AddPasswordResetToUsers.ts)
+Fuegt users vier nullable Reset-Spalten, drei CHECKs und einen UNIQUE-Index hinzu.
+Migration vor dem Backend-Release ausfuehren: npm run db:run:prod
+Rollback: npm run db:revert:prod (offene Reset-Anfragen und gueltige Links gehen verloren).

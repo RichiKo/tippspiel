@@ -9,8 +9,8 @@ files_hint: ["docs/features/password-reset/migrations/01_add_password_reset_to_u
 owner: "Richard Kolyadko"
 estimate: "S"
 context_budget: "M"   # measured: 58 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T1 — Reset-Spalten an users per Migration anlegen und in der UserEntity abbilden

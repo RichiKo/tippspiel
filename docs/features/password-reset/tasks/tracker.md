@@ -8,7 +8,7 @@
 
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
-| T1 | Reset-Spalten an users per Migration anlegen und in der UserEntity abbilden | migration | Richard Kolyadko | S | — | todo | — |
+| T1 | Reset-Spalten an users per Migration anlegen und in der UserEntity abbilden | migration | Richard Kolyadko | S | — | done | COMMIT |
 | T2 | Uhr, Fristen-Prädikate und Reset-Token als reine Bausteine bauen | domain | Richard Kolyadko | S | — | todo | — |
 | T3 | Reset-Anfrage stellen und Admin-Kontaktadresse liefern im PasswordResetService | app | Richard Kolyadko | M | T1, T2 | todo | — |
 | T4 | Offene Anfragen auflisten, Reset-Link erzeugen und Anfrage verwerfen im PasswordResetService | app | Richard Kolyadko | M | T3 | todo | — |
