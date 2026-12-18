@@ -235,6 +235,27 @@ Ruft Benutzer-Details nach ID ab.
 
 ---
 
+## Password Reset
+
+Passwort-Reset ohne E-Mail-Versand: Teilnehmer stellen eine Anfrage, der Admin erzeugt einen Reset-Link und gibt ihn weiter. Vollständiger Vertrag: `docs/features/password-reset/contracts/openapi.yaml`.
+
+| Operation (operationId) | Methode und Pfad | Zugriff | Status Codes |
+|---|---|---|---|
+| `getPasswordResetContact` | **GET** `/password-reset/contact` | öffentlich | `200` (`{ adminContact: string \| null }`; `null` = nur Messenger-Hinweis) |
+| `requestPasswordReset` | **POST** `/password-reset/requests` | öffentlich | `204`, `400` (E-Mail ungültig), `404` (kein Account), `409` (mehrere Accounts) |
+| `listPasswordResetRequests` | **GET** `/password-reset/requests` | Admin | `200`, `401`, `403` |
+| `discardPasswordResetRequest` | **DELETE** `/password-reset/requests/:userId` | Admin | `204`, `400`, `401`, `403`, `409` (nicht offen) |
+| `createPasswordResetLink` | **POST** `/password-reset/requests/:userId/link` | Admin | `201` (`{ token, expiresAt }`, Token nur einmal im Klartext), `400`, `401`, `403`, `409` (nicht linkfähig) |
+| `verifyPasswordResetLink` | **POST** `/password-reset/link/verify` | öffentlich | `204`, `400`, `410` (Link ungültig) |
+| `redeemPasswordResetLink` | **POST** `/password-reset/link/redeem` | öffentlich | `200` (`{ email }`), `400` (Passwort 8-72 Zeichen, Wiederholung), `410` (Link ungültig) |
+
+**Hinweise:**
+- Fehler-Body: `{ code, message, details? }` mit Codes wie `password_reset.account_not_found`, `password_reset.account_ambiguous`, `password_reset.request_not_open`, `password_reset.request_not_linkable`, `password_reset.validation_failed`.
+- Der Reset-Link gilt 6 Stunden; Anfragen sind 7 Tage offen.
+- Der Token reist nur im Body (POST), die Admin-Übersicht baut `<origin>/reset-password#<token>`.
+
+---
+
 ## Membership API
 
 ### **POST** `/championships/:id/join`

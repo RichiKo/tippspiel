@@ -22,6 +22,6 @@
 | T12 | Admin-Übersicht der offenen Reset-Anfragen als Liste bauen | ui | Richard Kolyadko | M | T9 | done | COMMIT |
 | T13 | Reset-Link erzeugen mit Kopierfunktion und Anfrage verwerfen in der Admin-Übersicht | ui | Richard Kolyadko | M | T12 | done | COMMIT |
 | T14 | Routen, Link „Passwort vergessen?“ im Login und Admin-Einstieg im Header verdrahten | wiring | Richard Kolyadko | S | T10, T11, T13 | done | COMMIT |
-| T15 | API-, ERD- und Deployment-Doku für den Passwort-Reset nachziehen | docs | Richard Kolyadko | S | T6 | todo | — |
+| T15 | API-, ERD- und Deployment-Doku für den Passwort-Reset nachziehen | docs | Richard Kolyadko | S | T6 | done | COMMIT |
 
 **Total:** 15 tasks, ~12.5 person-days (S ≈ 0,5 Tag, M ≈ 1 Tag).

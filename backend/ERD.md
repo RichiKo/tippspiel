@@ -36,6 +36,10 @@ Repräsentiert einen Benutzer des Systems (Teilnehmer oder Administrator).
 - `password` (string) - Gehashtes Passwort, `select: false`
 - `role` (enum) - Rolle: `user`, `admin`, `superadmin`
 - `createdAt` (Date) - Erstellungsdatum
+- `resetFirstRequestedAt` (Date, nullable) - Erste Reset-Anfrage
+- `resetLastRequestedAt` (Date, nullable) - Letzte Reset-Anfrage
+- `resetTokenHash` (varchar(64), nullable, UNIQUE) - SHA-256 des Reset-Tokens
+- `resetTokenExpiresAt` (Date, nullable) - Ablauf des Reset-Links
 
 **Beziehungen:**
 - Hat viele `ChampionshipParticipant` (Teilnahmen an Championships)
@@ -47,6 +51,7 @@ Repräsentiert einen Benutzer des Systems (Teilnehmer oder Administrator).
 - Passwort wird mit bcrypt gehasht
 - JWT-Token wird bei Login/Registrierung generiert
 - Rolle bestimmt Berechtigungen (User vs. Admin)
+- Passwort-Reset: die vier Reset-Spalten sind nullable; Rollback (`down`) entfernt den Reset-Stand
 
 ---
 

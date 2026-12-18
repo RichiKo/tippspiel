@@ -194,6 +194,15 @@ npm run migration:show
 
 ---
 
+### Passwort-Reset (Release)
+
+- **Umgebungsvariable (Backend, optional):** `PASSWORD_RESET_ADMIN_CONTACT` - Kontaktadresse des Admins fuer das Formular "Passwort vergessen?". Leer oder nicht gesetzt: das Formular zeigt nur den Messenger-Hinweis.
+- **Release-Reihenfolge:** Migration -> Backend -> Frontend (Frontend mit hochgezaehlter i18n-Cache-Version in `frontend/src/app/app.config.ts`).
+- **Rollback:** Die vier Reset-Spalten an `users` sind nullable und bleiben bei einem Backend-Rollback ungenutzt stehen; die `down`-Migration entfernt den Reset-Stand.
+- **Go-live-Vorbedingung:** Erst nach `admin-role-lockdown` (Roadmap-Schritt 1) in Produktion; durchgesetzt ueber die Release-Reihenfolge, nicht ueber ein Feature-Flag.
+
+---
+
 ## Start-Befehle
 
 ### Development

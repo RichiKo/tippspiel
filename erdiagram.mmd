@@ -6,6 +6,10 @@ erDiagram
     string password
     enum role
     Date createdAt
+    Date resetFirstRequestedAt
+    Date resetLastRequestedAt
+    string resetTokenHash
+    Date resetTokenExpiresAt
   }
   ChampionshipParticipant {
     UUID id

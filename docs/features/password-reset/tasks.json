@@ -304,7 +304,7 @@
         ".ai/rules/deployment.md"
       ],
       "file": "docs/features/password-reset/tasks/t15-docs-api-erd-deployment.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }

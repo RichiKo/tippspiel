@@ -9,8 +9,8 @@ files_hint: ["backend/API.md", "backend/ERD.md", "erdiagram.mmd", ".ai/rules/dep
 owner: "Richard Kolyadko"
 estimate: "S"
 context_budget: "S"   # measured: 38 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T15 — API-, ERD- und Deployment-Doku für den Passwort-Reset nachziehen
