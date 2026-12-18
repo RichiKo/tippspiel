@@ -1,0 +1,310 @@
+{
+  "slug": "password-reset",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Reset-Spalten an users per Migration anlegen und in der UserEntity abbilden",
+      "layer": "migration",
+      "deps": [],
+      "acs": [
+        "AC-06",
+        "AC-11"
+      ],
+      "dod": "Die promotete Migration AddPasswordResetToUsers läuft auf PostgreSQL 15 hoch und wieder zurück, und die UserEntity bildet die vier Reset-Spalten mit select: false ab.",
+      "files_hint": [
+        "docs/features/password-reset/migrations/01_add_password_reset_to_users.up.sql",
+        "docs/features/password-reset/migrations/01_add_password_reset_to_users.down.sql",
+        "backend/migrations.txt",
+        "backend/src/user/user.entity.ts",
+        "backend/src/user/user.service.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t01-migration-reset-columns.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Uhr, Fristen-Prädikate und Reset-Token als reine Bausteine bauen",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-07",
+        "AC-09",
+        "AC-10"
+      ],
+      "dod": "Unit-Tests mit fixierter Uhr belegen die 6-h- und 7-Tage-Grenzen (±1 min) der Prädikate, und ein erzeugter Token hat 32 Byte Zufall, 43 Zeichen base64url und wird nur als SHA-256-Hex gespeichert.",
+      "files_hint": [
+        "backend/src/user/password-reset/clock.provider.ts",
+        "backend/src/user/password-reset/password-reset.rules.ts",
+        "backend/src/user/password-reset/password-reset.rules.spec.ts",
+        "backend/src/user/password-reset/reset-token.ts",
+        "backend/src/user/password-reset/reset-token.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t02-domain-clock-rules-token.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Reset-Anfrage stellen und Admin-Kontaktadresse liefern im PasswordResetService",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T2"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-05",
+        "AC-06"
+      ],
+      "dod": "Unit-Tests mit gemocktem Repository und fixierter Uhr belegen AC-01, AC-02, AC-03, AC-05 und AC-06 für requestReset und getContact, inklusive der Fehlercodes account_not_found und account_ambiguous.",
+      "files_hint": [
+        "backend/src/user/password-reset/password-reset.service.ts",
+        "backend/src/user/password-reset/password-reset.service.spec.ts",
+        "backend/src/user/password-reset/password-reset.errors.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t03-app-request-reset.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Offene Anfragen auflisten, Reset-Link erzeugen und Anfrage verwerfen im PasswordResetService",
+      "layer": "app",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-09",
+        "AC-10",
+        "AC-11",
+        "AC-12"
+      ],
+      "dod": "Unit-Tests mit fixierter Uhr belegen AC-07, AC-09, AC-10, AC-11 und AC-12 für listOpen, createLink und discard, inklusive der 409-Fehler request_not_linkable und request_not_open.",
+      "files_hint": [
+        "backend/src/user/password-reset/password-reset.service.ts",
+        "backend/src/user/password-reset/password-reset.service.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t04-app-admin-list-link-discard.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Reset-Link prüfen und per bedingtem UPDATE einlösen im PasswordResetService",
+      "layer": "app",
+      "deps": [
+        "T4"
+      ],
+      "acs": [
+        "AC-13",
+        "AC-14",
+        "AC-15",
+        "AC-17"
+      ],
+      "dod": "Unit-Tests mit fixierter Uhr belegen AC-13, AC-14, AC-15 und AC-17 für verify und redeem: ein einziges bedingtes UPDATE mit bcrypt-Hash, derselbe Fehler link_invalid für jeden ungültigen Link und kein DB-Zugriff bei ungültigem Passwort.",
+      "files_hint": [
+        "backend/src/user/password-reset/password-reset.service.ts",
+        "backend/src/user/password-reset/password-reset.service.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t05-app-verify-redeem.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "PasswordResetController mit DTOs, Validierung und Admin-Guards anlegen und im UserModule registrieren",
+      "layer": "ports",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-08"
+      ],
+      "dod": "Controller-Unit-Tests belegen die sieben Operationen aus openapi.yaml mit ihren Statuscodes, den Fehler-Envelope validation_failed für AC-04 und unerlaubte Zusatzfelder sowie AuthGuard und AdminGuard an den drei Admin-Routen (AC-08).",
+      "files_hint": [
+        "backend/src/user/password-reset/password-reset.controller.ts",
+        "backend/src/user/password-reset/password-reset.controller.spec.ts",
+        "backend/src/user/password-reset/dto/",
+        "backend/src/user/user.module.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t06-ports-controller-dtos.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Backend-E2E-Tests für Berechtigung, Login nach Reset, paralleles Einlösen und Datenschutz schreiben",
+      "layer": "tests",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-08",
+        "AC-16"
+      ],
+      "dod": "backend/test/password-reset.e2e-spec.ts läuft gegen eine isolierte PostgreSQL-Testdatenbank grün und belegt AC-08 für alle drei Admin-Aktionen, AC-16, QG-1b (genau ein Erfolg bei parallelem Einlösen), QG-1d und die Ablehnung unerlaubter Zusatzfelder.",
+      "files_hint": [
+        "backend/test/password-reset.e2e-spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t07-tests-backend-e2e.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Latenz-Test für Reset-Anfrage sowie Link prüfen und Passwort setzen gegen die lokale Docker-Umgebung schreiben",
+      "layer": "tests",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-13"
+      ],
+      "dod": "Der Latenz-Test misst je 100 Durchläufe gegen die lokale Docker-Umgebung und belegt p95 ≤ 500 ms für die Reset-Anfrage und p95 ≤ 800 ms für Link prüfen plus Passwort setzen.",
+      "files_hint": [
+        "backend/test/password-reset.latency.e2e-spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t08-tests-latency.md",
+      "status": "todo"
+    },
+    {
+      "id": "T9",
+      "title": "Frontend-Client, Typen und alle i18n-Texte für den Passwort-Reset anlegen",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-15"
+      ],
+      "dod": "Jasmine-Specs mit HttpTestingController belegen für alle sieben Operationen Methode, Pfad, Body und das Mapping der Fehler-Codes; de.json und uk.json haben denselben vollständigen passwordReset-Key-Satz, und die Cache-Version in app.config.ts ist hochgezählt.",
+      "files_hint": [
+        "frontend/src/app/password-reset/services/",
+        "frontend/src/app/password-reset/types/",
+        "frontend/src/assets/i18n/de.json",
+        "frontend/src/assets/i18n/uk.json",
+        "frontend/src/app/app.config.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t09-ui-client-i18n.md",
+      "status": "todo"
+    },
+    {
+      "id": "T10",
+      "title": "Formular „Passwort vergessen?“ als standalone Komponente bauen",
+      "layer": "ui",
+      "deps": [
+        "T9"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-04",
+        "AC-05",
+        "AC-06"
+      ],
+      "dod": "Jasmine-Specs der ForgotPasswordComponent belegen AC-01 bis AC-06 im UI: Kontaktadresse oder nur Messenger-Hinweis, Formularvalidierung, Bestätigung bei 204 und die Meldungen für 400, 404 und 409.",
+      "files_hint": [
+        "frontend/src/app/auth/components/forgot-password/"
+      ],
+      "file": "docs/features/password-reset/tasks/t10-ui-forgot-password.md",
+      "status": "todo"
+    },
+    {
+      "id": "T11",
+      "title": "Seite hinter dem Reset-Link zum Setzen des neuen Passworts bauen",
+      "layer": "ui",
+      "deps": [
+        "T9"
+      ],
+      "acs": [
+        "AC-13",
+        "AC-14",
+        "AC-15",
+        "AC-17"
+      ],
+      "dod": "Jasmine-Specs der ResetPasswordComponent belegen: Token aus dem Fragment gelesen und per replaceState entfernt, Formular nur nach 204 von verify, Feldgründe aus AC-14, Erfolg mit E-Mail und Login-Weg (AC-13) und dieselbe Ungültig-Meldung bei 410 beim Öffnen und beim Speichern (AC-15, AC-17).",
+      "files_hint": [
+        "frontend/src/app/auth/components/reset-password/"
+      ],
+      "file": "docs/features/password-reset/tasks/t11-ui-reset-password.md",
+      "status": "todo"
+    },
+    {
+      "id": "T12",
+      "title": "Admin-Übersicht der offenen Reset-Anfragen als Liste bauen",
+      "layer": "ui",
+      "deps": [
+        "T9"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-08"
+      ],
+      "dod": "Jasmine-Specs der ResetRequestsAdminComponent belegen die Liste mit Benutzername, E-Mail und Zeitpunkt in Backend-Reihenfolge, die Status-Texte aus AC-07, den Leerzustand und die Hinweise bei 401 und 403 ohne angezeigte Anfragen (AC-08).",
+      "files_hint": [
+        "frontend/src/app/password-reset/components/reset-requests-admin/"
+      ],
+      "file": "docs/features/password-reset/tasks/t12-ui-admin-list.md",
+      "status": "todo"
+    },
+    {
+      "id": "T13",
+      "title": "Reset-Link erzeugen mit Kopierfunktion und Anfrage verwerfen in der Admin-Übersicht",
+      "layer": "ui",
+      "deps": [
+        "T12"
+      ],
+      "acs": [
+        "AC-09",
+        "AC-10",
+        "AC-11",
+        "AC-12"
+      ],
+      "dod": "Jasmine-Specs belegen: Link erzeugen nur bei linkable, Anzeige von <origin>/reset-password#<token> mit Kopierfunktion und Ablaufzeit nur einmal (AC-09, AC-11), Erklärung bei 409 request_not_linkable (AC-10) und Verwerfen mit Bestätigung, das die Anfrage entfernt (AC-12).",
+      "files_hint": [
+        "frontend/src/app/password-reset/components/reset-requests-admin/"
+      ],
+      "file": "docs/features/password-reset/tasks/t13-ui-admin-actions.md",
+      "status": "todo"
+    },
+    {
+      "id": "T14",
+      "title": "Routen, Link „Passwort vergessen?“ im Login und Admin-Einstieg im Header verdrahten",
+      "layer": "wiring",
+      "deps": [
+        "T10",
+        "T11",
+        "T13"
+      ],
+      "acs": [
+        "AC-01"
+      ],
+      "dod": "Die Routen /forgot-password, /reset-password und /password-reset laden die drei Komponenten lazy, der Login zeigt den Link „Passwort vergessen?“, Admins sehen im Header den Einstieg zur Übersicht, und die Router- und Komponenten-Specs dazu laufen grün.",
+      "files_hint": [
+        "frontend/src/app/app.routes.ts",
+        "frontend/src/app/auth/components/login/",
+        "frontend/src/app/shared/components/header/"
+      ],
+      "file": "docs/features/password-reset/tasks/t14-wiring-routes-entry-points.md",
+      "status": "todo"
+    },
+    {
+      "id": "T15",
+      "title": "API-, ERD- und Deployment-Doku für den Passwort-Reset nachziehen",
+      "layer": "docs",
+      "deps": [
+        "T6"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "backend/API.md beschreibt die sieben Reset-Endpoints, backend/ERD.md und erdiagram.mmd zeigen die vier Reset-Spalten, und .ai/rules/deployment.md nennt PASSWORD_RESET_ADMIN_CONTACT, die Release-Reihenfolge und die Go-live-Vorbedingung.",
+      "files_hint": [
+        "backend/API.md",
+        "backend/ERD.md",
+        "erdiagram.mmd",
+        ".ai/rules/deployment.md"
+      ],
+      "file": "docs/features/password-reset/tasks/t15-docs-api-erd-deployment.md",
+      "status": "todo"
+    }
+  ]
+}
