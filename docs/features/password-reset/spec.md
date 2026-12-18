@@ -157,7 +157,7 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 ### AC-14 (US-05) — error
 
 **Given** ein Teilnehmer ist im Formular eines gültigen Reset-Links
-**When** er ein Passwort mit weniger als 8 oder mehr als 72 Zeichen eingibt oder die Wiederholung nicht übereinstimmt
+**When** er ein Passwort mit weniger als 8 Zeichen oder mehr als 72 Bytes (UTF-8, also höchstens 72 Zeichen ohne Umlaute, mit Umlauten weniger) eingibt oder die Wiederholung nicht übereinstimmt
 **Then** das System speichert nichts, zeigt den konkreten Grund, und der Link bleibt gültig; weitere Passwortregeln gibt es nicht, auch das bisherige Passwort ist erlaubt
 
 ### AC-15 (US-05) — domain invariant
