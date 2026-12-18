@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/password-reset.controller.ts", "ba
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 72 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T6 — PasswordResetController mit DTOs, Validierung und Admin-Guards anlegen und im UserModule registrieren

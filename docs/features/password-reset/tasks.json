@@ -128,7 +128,7 @@
         "backend/src/user/user.module.ts"
       ],
       "file": "docs/features/password-reset/tasks/t06-ports-controller-dtos.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T7",
