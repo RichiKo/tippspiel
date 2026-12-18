@@ -321,7 +321,7 @@
         "backend/test/password-reset.e2e-spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t16-fix-request-reset-atomic.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T17",

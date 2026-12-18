@@ -23,7 +23,7 @@
 | T13 | Reset-Link erzeugen mit Kopierfunktion und Anfrage verwerfen in der Admin-Übersicht | ui | Richard Kolyadko | M | T12 | done | COMMIT |
 | T14 | Routen, Link „Passwort vergessen?“ im Login und Admin-Einstieg im Header verdrahten | wiring | Richard Kolyadko | S | T10, T11, T13 | done | COMMIT |
 | T15 | API-, ERD- und Deployment-Doku für den Passwort-Reset nachziehen | docs | Richard Kolyadko | S | T6 | done | COMMIT |
-| T16 | requestReset als ein bedingtes UPDATE ohne vorheriges Lesen umbauen | app | Richard Kolyadko | S | — | todo | — |
+| T16 | requestReset als ein bedingtes UPDATE ohne vorheriges Lesen umbauen | app | Richard Kolyadko | S | — | done | COMMIT |
 | T17 | redeem prüft den Token günstig vor dem bcrypt-Hashing | app | Richard Kolyadko | S | T16 | todo | — |
 | T18 | Pflichtfelder und Byte-Grenze im Redeem-DTO prüfen | ports | Richard Kolyadko | S | — | todo | — |
 | T19 | UNIQUE-Index auf resetTokenHash in der UserEntity abbilden und Latenz-Anleitung auf Migrationen umstellen | migration | Richard Kolyadko | S | — | todo | — |

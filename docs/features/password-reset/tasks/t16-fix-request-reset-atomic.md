@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/password-reset.service.ts", "backe
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-08"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T16 — requestReset als ein bedingtes UPDATE ohne vorheriges Lesen umbauen

@@ -8,6 +8,11 @@ import { UserEntity } from '../user.entity';
 import { CLOCK } from './clock.provider';
 import { PasswordResetService } from './password-reset.service';
 
+// Typed view on a jest.Mock's recorded calls (keeps the specs lint-clean).
+function callsOf(m: jest.Mock): unknown[][] {
+  return m.mock.calls as unknown[][];
+}
+
 describe('PasswordResetService (request + contact)', () => {
   const NOW = new Date('2026-06-10T12:00:00.000Z');
   const DAY = 24 * 60 * 60 * 1000;
@@ -23,10 +28,14 @@ describe('PasswordResetService (request + contact)', () => {
     'where',
     'andWhere',
     'setParameter',
+    'setParameters',
+    'update',
+    'set',
   ]) {
     qb[m] = jest.fn().mockReturnValue(qb);
   }
   qb.getMany = jest.fn().mockImplementation(() => Promise.resolve(matches));
+  qb.execute = jest.fn().mockResolvedValue({ affected: 1 });
   const repo = {
     createQueryBuilder: jest.fn().mockReturnValue(qb),
     update: jest.fn().mockResolvedValue({ affected: 1 }),
@@ -51,16 +60,6 @@ describe('PasswordResetService (request + contact)', () => {
     service = module.get(PasswordResetService);
   });
 
-  function written(): Record<string, unknown> {
-    const calls: unknown[][] = [
-      ...(repo.update.mock.calls as unknown[][]),
-      ...(repo.save.mock.calls as unknown[][]),
-    ];
-    expect(calls).toHaveLength(1);
-    const arg = calls[0][calls[0].length - 1] as Record<string, unknown>;
-    return arg;
-  }
-
   async function failure(p: Promise<unknown>): Promise<HttpException> {
     try {
       await p;
@@ -71,58 +70,88 @@ describe('PasswordResetService (request + contact)', () => {
   }
 
   describe('requestReset', () => {
-    it('AC-01: no open request sets first and last to now (mixed-case email)', async () => {
-      matches = [
-        {
-          id: 7,
-          email: 'user@example.test',
-          resetFirstRequestedAt: null,
-          resetLastRequestedAt: null,
-          resetTokenHash: null,
-          resetTokenExpiresAt: null,
-        } as Partial<UserEntity>,
+    const openUser = (): Partial<UserEntity> => ({
+      id: 7,
+      email: 'user@example.test',
+      resetFirstRequestedAt: new Date(NOW.getTime() - 2 * DAY),
+      resetLastRequestedAt: new Date(NOW.getTime() - 1 * DAY),
+      resetTokenHash: 'hash',
+      resetTokenExpiresAt: new Date(NOW.getTime() + 3600_000),
+    });
+
+    // Resolves a set() value (raw SQL string, TypeORM function or Date) to text.
+    function sqlOf(value: unknown): string {
+      if (typeof value === 'function') {
+        return String((value as () => unknown)());
+      }
+      return typeof value === 'string' ? value : '';
+    }
+
+    function atomicUpdate() {
+      // FIX F-08 / AC-06: exactly one conditional UPDATE by id, no stale write.
+      expect(repo.update).not.toHaveBeenCalled();
+      expect(repo.save).not.toHaveBeenCalled();
+      expect(qb.update).toHaveBeenCalledTimes(1);
+      expect(qb.set).toHaveBeenCalledTimes(1);
+      expect(qb.execute).toHaveBeenCalledTimes(1);
+      const set = callsOf(qb.set)[0][0] as Record<string, unknown>;
+      const params = [
+        ...callsOf(qb.setParameter).map((c) => c as [string, unknown]),
+        ...callsOf(qb.setParameters).flatMap((c) =>
+          Object.entries(c[0] as Record<string, unknown>),
+        ),
+        ...callsOf(qb.where).flatMap((c) =>
+          Object.entries((c[1] ?? {}) as Record<string, unknown>),
+        ),
+        ...callsOf(qb.andWhere).flatMap((c) =>
+          Object.entries((c[1] ?? {}) as Record<string, unknown>),
+        ),
       ];
+      return { set, params };
+    }
+
+    it('AC-01: new request is written as ONE UPDATE with CASE for first and last = now', async () => {
+      matches = [{ id: 7, email: 'user@example.test' } as Partial<UserEntity>];
       await service.requestReset('User@Example.test');
       expect(repo.createQueryBuilder).toHaveBeenCalled();
-      const data = written();
-      expect(data.resetFirstRequestedAt).toEqual(NOW);
-      expect(data.resetLastRequestedAt).toEqual(NOW);
-      expect(data).not.toHaveProperty('resetTokenHash');
-      expect(data).not.toHaveProperty('resetTokenExpiresAt');
+      const { set, params } = atomicUpdate();
+      const first = sqlOf(set.resetFirstRequestedAt);
+      expect(first).toMatch(/CASE\s+WHEN/i);
+      expect(first).toMatch(/THEN\s+"resetFirstRequestedAt"/);
+      expect(first).toMatch(/ELSE\s+:now/);
+      expect(
+        params.some(
+          ([k, v]) => k === 'now' && (v as Date).getTime() === NOW.getTime(),
+        ),
+      ).toBe(true);
+      expect(
+        set.resetLastRequestedAt === NOW ||
+          /^:now$|^\s*:now\s*$/.test(sqlOf(set.resetLastRequestedAt)),
+      ).toBe(true);
+      expect(set).not.toHaveProperty('resetTokenHash');
+      expect(set).not.toHaveProperty('resetTokenExpiresAt');
     });
 
-    it('edge: expired old request (>7d, no valid link) counts as new', async () => {
-      matches = [
-        {
-          id: 7,
-          resetFirstRequestedAt: new Date(NOW.getTime() - 9 * DAY),
-          resetLastRequestedAt: new Date(NOW.getTime() - 8 * DAY),
-          resetTokenHash: null,
-          resetTokenExpiresAt: null,
-        } as Partial<UserEntity>,
-      ];
+    it('AC-06: open request goes through the same single UPDATE, link fields untouched', async () => {
+      matches = [openUser()];
       await service.requestReset('user@example.test');
-      const data = written();
-      expect(data.resetFirstRequestedAt).toEqual(NOW);
-      expect(data.resetLastRequestedAt).toEqual(NOW);
+      const { set } = atomicUpdate();
+      expect(sqlOf(set.resetFirstRequestedAt)).toMatch(/CASE\s+WHEN/i);
+      expect(set).not.toHaveProperty('resetTokenHash');
+      expect(set).not.toHaveProperty('resetTokenExpiresAt');
     });
 
-    it('AC-06: open request only refreshes last, no link field written', async () => {
-      matches = [
-        {
-          id: 7,
-          resetFirstRequestedAt: new Date(NOW.getTime() - 2 * DAY),
-          resetLastRequestedAt: new Date(NOW.getTime() - 1 * DAY),
-          resetTokenHash: 'hash',
-          resetTokenExpiresAt: new Date(NOW.getTime() + 3600_000),
-        } as Partial<UserEntity>,
-      ];
+    it('UPDATE targets the user by id', async () => {
+      matches = [openUser()];
       await service.requestReset('user@example.test');
-      const data = written();
-      expect(data.resetLastRequestedAt).toEqual(NOW);
-      expect(data).not.toHaveProperty('resetFirstRequestedAt');
-      expect(data).not.toHaveProperty('resetTokenHash');
-      expect(data).not.toHaveProperty('resetTokenExpiresAt');
+      const wheres = [...callsOf(qb.where), ...callsOf(qb.andWhere)];
+      expect(
+        wheres.some(
+          (c) =>
+            /\bid\b/.test(String(c[0])) &&
+            Object.values((c[1] ?? {}) as Record<string, unknown>).includes(7),
+        ),
+      ).toBe(true);
     });
 
     it('AC-03: no account -> 404 account_not_found, nothing saved', async () => {
@@ -134,6 +163,7 @@ describe('PasswordResetService (request + contact)', () => {
       });
       expect(repo.update).not.toHaveBeenCalled();
       expect(repo.save).not.toHaveBeenCalled();
+      expect(qb.execute).not.toHaveBeenCalled();
     });
 
     it('AC-05: several accounts -> 409 account_ambiguous, nothing saved', async () => {

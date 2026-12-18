@@ -9,7 +9,6 @@ import { PasswordResetException } from './password-reset.errors';
 import {
   isLinkValid,
   isRequestLinkable,
-  isRequestOpen,
   linkExpiry,
   REQUEST_TTL_MS,
 } from './password-reset.rules';
@@ -57,12 +56,6 @@ export class PasswordResetService {
   async requestReset(email: string): Promise<void> {
     const matches = await this.userRepository
       .createQueryBuilder('user')
-      .addSelect([
-        'user.resetFirstRequestedAt',
-        'user.resetLastRequestedAt',
-        'user.resetTokenHash',
-        'user.resetTokenExpiresAt',
-      ])
       .where('lower(user.email) = lower(:email)', { email })
       .getMany();
 
@@ -75,11 +68,20 @@ export class PasswordResetService {
 
     const user = matches[0];
     const now = this.clock.now();
-    const data: Partial<UserEntity> = { resetLastRequestedAt: now };
-    if (!isRequestOpen(user, now)) {
-      data.resetFirstRequestedAt = now;
-    }
-    await this.userRepository.update(user.id, data);
+    const cutoff = new Date(now.getTime() - REQUEST_TTL_MS);
+    // One atomic UPDATE (AC-06): the open-request check runs in the database,
+    // so concurrent requests cannot overwrite a fresher first-requested value.
+    await this.userRepository
+      .createQueryBuilder()
+      .update(UserEntity)
+      .set({
+        resetFirstRequestedAt: () =>
+          'CASE WHEN "resetLastRequestedAt" IS NOT NULL AND ("resetLastRequestedAt" >= :cutoff OR "resetTokenExpiresAt" > :now) THEN "resetFirstRequestedAt" ELSE :now END',
+        resetLastRequestedAt: now,
+      })
+      .where('id = :id', { id: matches[0].id })
+      .setParameters({ now, cutoff })
+      .execute();
     this.logger.log(`reset requested for account ${user.id}`);
   }
 

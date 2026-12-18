@@ -227,6 +227,47 @@ integration('Password reset (e2e, PostgreSQL)', () => {
     });
   });
 
+  describe('F-08 requestReset is one atomic conditional UPDATE', () => {
+    it('request after admin discard starts a new request: first = last, no 500', async () => {
+      await http()
+        .post('/password-reset/requests')
+        .send({ email: 'teilnehmer@example.test' })
+        .expect(204);
+      await http()
+        .delete('/password-reset/requests/2')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(204);
+      await http()
+        .post('/password-reset/requests')
+        .send({ email: 'teilnehmer@example.test' })
+        .expect(204);
+
+      const cols = await resetColumns(2);
+      expect(cols.resetFirstRequestedAt).not.toBeNull();
+      expect(cols.resetLastRequestedAt).not.toBeNull();
+      expect(cols.resetFirstRequestedAt).toEqual(cols.resetLastRequestedAt);
+    });
+
+    it('second request while open keeps first and advances last (AC-06)', async () => {
+      await http()
+        .post('/password-reset/requests')
+        .send({ email: 'teilnehmer@example.test' })
+        .expect(204);
+      const before = await resetColumns(2);
+      await new Promise((r) => setTimeout(r, 20));
+      await http()
+        .post('/password-reset/requests')
+        .send({ email: 'Teilnehmer@Example.test' })
+        .expect(204);
+      const after = await resetColumns(2);
+
+      expect(after.resetFirstRequestedAt).toEqual(before.resetFirstRequestedAt);
+      expect((after.resetLastRequestedAt as Date).getTime()).toBeGreaterThan(
+        (before.resetLastRequestedAt as Date).getTime(),
+      );
+    });
+  });
+
   describe('QG-1d no reset data in responses', () => {
     it('login and profile responses contain no reset* keys', async () => {
       await openRequestAndLink('teilnehmer@example.test', 2);
