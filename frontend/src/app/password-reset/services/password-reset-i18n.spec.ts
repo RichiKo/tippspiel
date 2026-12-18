@@ -35,6 +35,21 @@ describe('password-reset i18n', () => {
     }
   });
 
+  it('T23/AC-14: limits 8 and 72 are named in reasons and in the password hint (de + uk)', async () => {
+    for (const lang of ['de', 'uk']) {
+      const json = await load(lang);
+      const pr = json['passwordReset'] as Json;
+      const reasons = pr['reasons'] as Json;
+      const reset = pr['reset'] as Json;
+      expect(reasons['password_too_short'] as string).withContext(lang).toContain('8');
+      expect(reasons['password_too_long'] as string).withContext(lang).toContain('72');
+      const hint = reset['passwordHint'] as string;
+      expect(hint).withContext(`${lang} passwordHint`).toBeDefined();
+      expect(hint).withContext(lang).toContain('8');
+      expect(hint).withContext(lang).toContain('72');
+    }
+  });
+
   it('both languages have auth.login.forgotPassword', async () => {
     for (const lang of ['de', 'uk']) {
       const json = await load(lang);

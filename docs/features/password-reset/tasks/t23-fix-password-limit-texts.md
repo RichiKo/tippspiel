@@ -9,8 +9,8 @@ files_hint: ["frontend/src/assets/i18n/de.json", "frontend/src/assets/i18n/uk.js
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-17"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T23 — Passwortgrenzen in den Fehlermeldungen nennen und als Hinweis am Passwortfeld zeigen

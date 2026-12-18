@@ -452,7 +452,7 @@
         "frontend/src/app/password-reset/services/password-reset-i18n.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t23-fix-password-limit-texts.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T24",

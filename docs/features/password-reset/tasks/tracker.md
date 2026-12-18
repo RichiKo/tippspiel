@@ -30,7 +30,7 @@
 | T20 | Formular „Passwort vergessen?“: Link zur Registrierung und Admin-Kontakt in beiden Zuständen | ui | Richard Kolyadko | M | — | done | COMMIT |
 | T21 | Seite „Passwort setzen“: eigener Fehlerzustand mit „Erneut versuchen“ bei Netzwerk- und Serverfehlern | ui | Richard Kolyadko | S | — | done | COMMIT |
 | T22 | Seitenlayout für „Passwort vergessen?“ und „Passwort setzen“ im Stil der Auth-Seiten, Stile zusammenführen | ui | Richard Kolyadko | S | T20, T21 | done | COMMIT |
-| T23 | Passwortgrenzen in den Fehlermeldungen nennen und als Hinweis am Passwortfeld zeigen | ui | Richard Kolyadko | S | T18, T22 | todo | — |
+| T23 | Passwortgrenzen in den Fehlermeldungen nennen und als Hinweis am Passwortfeld zeigen | ui | Richard Kolyadko | S | T18, T22 | done | COMMIT |
 | T24 | Admin-Aktionen „Link erzeugen“ und „Verwerfen“ während des Requests sperren | ui | Richard Kolyadko | S | — | todo | — |
 | T25 | Admin-Übersicht meldet bei 401 ab und führt zum Login statt im Kreis | ui | Richard Kolyadko | S | T24 | todo | — |
 | T26 | Admin-Übersicht ans Seitenmuster anpassen, Tabelle mobil scrollbar | ui | Richard Kolyadko | S | T25 | todo | — |

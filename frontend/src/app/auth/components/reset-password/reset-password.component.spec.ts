@@ -171,6 +171,45 @@ describe('ResetPasswordComponent', () => {
     expect(text()).toContain('passwordReset.reasons.password_too_long');
   });
 
+  it('T23/AC-14: password field shows the rule as mat-hint', async () => {
+    await create('#tok');
+    const hint = el().querySelector('mat-form-field mat-hint');
+    expect(hint).not.toBeNull();
+    expect(hint!.textContent).toContain('passwordReset.reset.passwordHint');
+  });
+
+  // Implementer contract: the byte-limit validator sets error key `maxbytes`
+  // on the newPassword control (UTF-8 bytes > 72) and maps it to 'password_too_long'.
+  it('T23/AC-14: 37 x "ä" (74 UTF-8 bytes) -> too long, control invalid, no request', async () => {
+    await create('#tok');
+    const p = 'ä'.repeat(37);
+    fill(p, p);
+    const ctrl = fixture.componentInstance.form.controls.newPassword;
+    expect(ctrl.hasError('maxbytes')).toBeTrue();
+    submit();
+    expect(redeem).not.toHaveBeenCalled();
+    expect(text()).toContain('passwordReset.reasons.password_too_long');
+  });
+
+  it('T23/AC-14 guard: 36 x "ä" (72 bytes) is valid and submitted', async () => {
+    await create('#tok');
+    const p = 'ä'.repeat(36);
+    fill(p, p);
+    const ctrl = fixture.componentInstance.form.controls.newPassword;
+    expect(ctrl.valid).toBeTrue();
+    submit();
+    expect(redeem).toHaveBeenCalledOnceWith('tok', p, p);
+  });
+
+  it('T23/AC-14 guard: 72 x "a" is valid and submitted', async () => {
+    await create('#tok');
+    const p = 'a'.repeat(72);
+    fill(p, p);
+    expect(fixture.componentInstance.form.controls.newPassword.valid).toBeTrue();
+    submit();
+    expect(redeem).toHaveBeenCalledOnceWith('tok', p, p);
+  });
+
   it('AC-14: mismatching repeat -> reason mismatch, no request', async () => {
     await create('#tok');
     fill('abcdefgh', 'abcdefgi');

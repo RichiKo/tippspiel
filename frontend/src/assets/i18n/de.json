@@ -889,6 +889,7 @@
     "reset": {
       "title": "Neues Passwort setzen",
       "newPasswordLabel": "Neues Passwort",
+      "passwordHint": "Mindestens 8, höchstens 72 Zeichen. Umlaute und Sonderzeichen zählen doppelt.",
       "newPasswordRepeatLabel": "Neues Passwort wiederholen",
       "submit": "Passwort speichern",
       "submitting": "Bitte warten...",
@@ -935,8 +936,8 @@
     "reasons": {
       "email_invalid": "Bitte gib eine gueltige E-Mail-Adresse ein.",
       "required": "Bitte gib eine gueltige E-Mail-Adresse ein.",
-      "password_too_short": "Das Passwort ist zu kurz.",
-      "password_too_long": "Das Passwort ist zu lang.",
+      "password_too_short": "Das Passwort ist zu kurz (mindestens 8 Zeichen).",
+      "password_too_long": "Das Passwort ist zu lang (höchstens 72 Zeichen, Umlaute und Sonderzeichen zählen doppelt).",
       "password_mismatch": "Die Passwoerter stimmen nicht ueberein."
     }
   }

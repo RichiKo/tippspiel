@@ -18,6 +18,13 @@ import { ValidationReason } from '../../../password-reset/types/password-reset.t
 
 type ViewState = 'checking' | 'form' | 'success' | 'invalid' | 'error';
 
+function maxBytes(limit: number) {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const length = new TextEncoder().encode(control.value ?? '').length;
+    return length > limit ? { maxbytes: { max: limit, actual: length } } : null;
+  };
+}
+
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   const pw = group.get('newPassword')?.value;
   const repeat = group.get('newPasswordRepeat')?.value;
@@ -47,7 +54,7 @@ export class ResetPasswordComponent {
     {
       newPassword: [
         '',
-        [Validators.required, Validators.minLength(8), Validators.maxLength(72)],
+        [Validators.required, Validators.minLength(8), maxBytes(72)],
       ],
       newPasswordRepeat: ['', [Validators.required]],
     },
@@ -118,7 +125,7 @@ export class ResetPasswordComponent {
     if (pw.hasError('required') || pw.hasError('minlength')) {
       out.push('password_too_short');
     }
-    if (pw.hasError('maxlength')) {
+    if (pw.hasError('maxbytes')) {
       out.push('password_too_long');
     }
     if (this.form.hasError('password_mismatch')) {
