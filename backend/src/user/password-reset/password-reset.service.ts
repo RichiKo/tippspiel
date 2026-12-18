@@ -5,7 +5,28 @@ import { Repository } from 'typeorm';
 import { UserEntity } from '../user.entity';
 import { CLOCK, Clock } from './clock.provider';
 import { PasswordResetException } from './password-reset.errors';
-import { isRequestOpen } from './password-reset.rules';
+import {
+  isLinkValid,
+  isRequestLinkable,
+  isRequestOpen,
+  linkExpiry,
+  REQUEST_TTL_MS,
+} from './password-reset.rules';
+import { generateResetToken, hashResetToken } from './reset-token';
+
+export interface PasswordResetRequest {
+  userId: number;
+  username: string;
+  email: string;
+  lastRequestedAt: Date;
+  linkExpiresAt: Date | null;
+  linkable: boolean;
+}
+
+export interface PasswordResetLink {
+  token: string;
+  expiresAt: Date;
+}
 
 @Injectable()
 export class PasswordResetService {
@@ -51,5 +72,88 @@ export class PasswordResetService {
     }
     await this.userRepository.update(user.id, data);
     this.logger.log(`reset requested for account ${user.id}`);
+  }
+
+  async listOpen(): Promise<PasswordResetRequest[]> {
+    const now = this.clock.now();
+    const cutoff = new Date(now.getTime() - REQUEST_TTL_MS);
+    const users = await this.userRepository
+      .createQueryBuilder('user')
+      .addSelect([
+        'user.resetLastRequestedAt',
+        'user.resetTokenHash',
+        'user.resetTokenExpiresAt',
+      ])
+      .where('user.resetLastRequestedAt IS NOT NULL')
+      .andWhere(
+        '(user.resetLastRequestedAt >= :cutoff OR user.resetTokenExpiresAt > :now)',
+        { cutoff, now },
+      )
+      .orderBy('user.resetLastRequestedAt', 'DESC')
+      .getMany();
+
+    return users.map((user) => ({
+      userId: user.id,
+      username: user.username,
+      email: user.email,
+      lastRequestedAt: user.resetLastRequestedAt as Date,
+      linkExpiresAt: isLinkValid(user, now) ? user.resetTokenExpiresAt : null,
+      linkable: isRequestLinkable(user, now),
+    }));
+  }
+
+  async createLink(
+    userId: number,
+    adminId: number,
+  ): Promise<PasswordResetLink> {
+    const now = this.clock.now();
+    const cutoff = new Date(now.getTime() - REQUEST_TTL_MS);
+    const token = generateResetToken();
+    const expiresAt = linkExpiry(now);
+    const result = await this.userRepository
+      .createQueryBuilder()
+      .update(UserEntity)
+      .set({
+        resetTokenHash: hashResetToken(token),
+        resetTokenExpiresAt: expiresAt,
+      })
+      .where('id = :id', { id: userId })
+      .andWhere('"resetLastRequestedAt" IS NOT NULL')
+      .andWhere('"resetLastRequestedAt" >= :cutoff', { cutoff })
+      .execute();
+    if (!result.affected) {
+      throw PasswordResetException.requestNotLinkable();
+    }
+    this.logger.log(
+      `reset link created for account ${userId} by admin ${adminId}`,
+    );
+    return { token, expiresAt };
+  }
+
+  async discard(userId: number, adminId: number): Promise<void> {
+    const now = this.clock.now();
+    const cutoff = new Date(now.getTime() - REQUEST_TTL_MS);
+    const result = await this.userRepository
+      .createQueryBuilder()
+      .update(UserEntity)
+      .set({
+        resetFirstRequestedAt: null,
+        resetLastRequestedAt: null,
+        resetTokenHash: null,
+        resetTokenExpiresAt: null,
+      })
+      .where('id = :id', { id: userId })
+      .andWhere('"resetLastRequestedAt" IS NOT NULL')
+      .andWhere(
+        '("resetLastRequestedAt" >= :cutoff OR "resetTokenExpiresAt" > :now)',
+        { cutoff, now },
+      )
+      .execute();
+    if (!result.affected) {
+      throw PasswordResetException.requestNotOpen();
+    }
+    this.logger.log(
+      `reset request discarded for account ${userId} by admin ${adminId}`,
+    );
   }
 }

@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/password-reset.service.ts", "backe
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 99 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T4 — Offene Anfragen auflisten, Reset-Link erzeugen und Anfrage verwerfen im PasswordResetService
