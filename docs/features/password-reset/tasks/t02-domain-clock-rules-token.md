@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/clock.provider.ts", "backend/src/u
 owner: "Richard Kolyadko"
 estimate: "S"
 context_budget: "M"   # measured: 61 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T2 — Uhr, Fristen-Prädikate und Reset-Token als reine Bausteine bauen

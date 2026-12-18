@@ -40,7 +40,7 @@
         "backend/src/user/password-reset/reset-token.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t02-domain-clock-rules-token.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T3",
