@@ -141,6 +141,21 @@ describe('PasswordResetService (request + contact)', () => {
       expect(set).not.toHaveProperty('resetTokenExpiresAt');
     });
 
+    it('G-02: open-request predicate uses cutoff = now - 7 days with >= and a link valid with > now', async () => {
+      matches = [{ id: 7, email: 'user@example.test' } as Partial<UserEntity>];
+      await service.requestReset('user@example.test');
+      const { set, params } = atomicUpdate();
+      const first = sqlOf(set.resetFirstRequestedAt);
+      expect(first).toMatch(/"resetLastRequestedAt"\s+IS\s+NOT\s+NULL/i);
+      expect(first).toMatch(/"resetLastRequestedAt"\s*>=\s*:cutoff/);
+      expect(first).toMatch(/"resetTokenExpiresAt"\s*>\s*:now/);
+      const cutoff = params.find(([k]) => k === 'cutoff')?.[1] as
+        | Date
+        | undefined;
+      expect(cutoff).toBeInstanceOf(Date);
+      expect(cutoff!.getTime()).toBe(NOW.getTime() - 7 * 24 * 60 * 60 * 1000);
+    });
+
     it('UPDATE targets the user by id', async () => {
       matches = [openUser()];
       await service.requestReset('user@example.test');

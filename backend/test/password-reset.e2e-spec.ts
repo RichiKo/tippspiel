@@ -268,6 +268,60 @@ integration('Password reset (e2e, PostgreSQL)', () => {
     });
   });
 
+  describe('G-02 requestReset 7-day boundary on the real database (AC-06)', () => {
+    async function setRequestedDaysAgo(days: number) {
+      await db.query(
+        `UPDATE users SET "resetFirstRequestedAt" = now() - make_interval(days => $1),
+           "resetLastRequestedAt" = now() - make_interval(days => $1) WHERE id = 2`,
+        [days],
+      );
+    }
+    const request = () =>
+      http()
+        .post('/password-reset/requests')
+        .send({ email: 'teilnehmer@example.test' })
+        .expect(204);
+
+    it('last request 8 days ago, no link: a new request starts over (first = last = now)', async () => {
+      await request();
+      await setRequestedDaysAgo(8);
+      const startedAt = Date.now();
+      await request();
+
+      const cols = await resetColumns(2);
+      expect(cols.resetFirstRequestedAt).toEqual(cols.resetLastRequestedAt);
+      expect(
+        (cols.resetFirstRequestedAt as Date).getTime(),
+      ).toBeGreaterThanOrEqual(startedAt - 5000);
+    });
+
+    it('last request 6 days ago, no link: still open, first is kept', async () => {
+      await request();
+      await setRequestedDaysAgo(6);
+      const before = await resetColumns(2);
+      await request();
+
+      const after = await resetColumns(2);
+      expect(after.resetFirstRequestedAt).toEqual(before.resetFirstRequestedAt);
+      expect((after.resetLastRequestedAt as Date).getTime()).toBeGreaterThan(
+        (before.resetLastRequestedAt as Date).getTime(),
+      );
+    });
+
+    it('last request 8 days ago but link still valid: still open, first and link kept', async () => {
+      await openRequestAndLink('teilnehmer@example.test', 2);
+      await setRequestedDaysAgo(8);
+      const before = await resetColumns(2);
+      await request();
+
+      const after = await resetColumns(2);
+      expect(after.resetFirstRequestedAt).toEqual(before.resetFirstRequestedAt);
+      expect(after.resetTokenHash).toEqual(before.resetTokenHash);
+      expect(after.resetTokenExpiresAt).toEqual(before.resetTokenExpiresAt);
+      expect(after.resetTokenHash).not.toBeNull();
+    });
+  });
+
   describe('QG-1d no reset data in responses', () => {
     it('login and profile responses contain no reset* keys', async () => {
       await openRequestAndLink('teilnehmer@example.test', 2);

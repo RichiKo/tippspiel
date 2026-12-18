@@ -9,8 +9,8 @@ files_hint: ["backend/test/password-reset.e2e-spec.ts", "backend/src/user/passwo
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-02"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T29 — 7-Tage-Grenze in requestReset gegen echte DB und im Unit-Test absichern

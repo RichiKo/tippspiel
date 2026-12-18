@@ -551,7 +551,7 @@
         "backend/src/user/password-reset/password-reset.service.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t29-fix-request-reset-7day-tests.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T30",
