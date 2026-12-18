@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { RouterLink, provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import {
   TranslateFakeLoader,
   TranslateLoader,
@@ -159,7 +160,49 @@ describe('ForgotPasswordComponent', () => {
     submit('none@example.test');
     expect(text()).toContain('passwordReset.errors.account_not_found');
     expect(text()).toContain('passwordReset.forgot.register');
-    expect(fixture.nativeElement.querySelector('a[href="/"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/?mode=register"]')).not.toBeNull();
+  });
+
+  it('AC-03: register link points to registration mode', async () => {
+    await create();
+    requestReset.and.returnValue(
+      httpError(404, { code: 'password_reset.account_not_found' }),
+    );
+    submit('none@example.test');
+    const links = fixture.debugElement
+      .queryAll(By.directive(RouterLink))
+      .filter((d) =>
+        (d.nativeElement as HTMLElement).textContent?.includes(
+          'passwordReset.forgot.register',
+        ),
+      );
+    expect(links.length).toBe(1);
+    const href = (links[0].nativeElement as HTMLAnchorElement).getAttribute('href');
+    expect(href).toContain('mode=register');
+  });
+
+  it('AC-01/AC-02: confirmation state still shows contact, label and messenger hint', async () => {
+    await create('admin@example.test');
+    submit('user@example.test');
+    expect(text()).toContain('passwordReset.forgot.success');
+    expect(text()).toContain('admin@example.test');
+    expect(text()).toContain('passwordReset.forgot.contact');
+    expect(text()).toContain('passwordReset.forgot.messengerHint');
+  });
+
+  it('AC-02: initial state renders the contact label as visible text', async () => {
+    await create('admin@example.test');
+    const el = fixture.nativeElement.querySelector('.forgot-contact') as HTMLElement;
+    expect(el.textContent).toContain('passwordReset.forgot.contact');
+  });
+
+  it('AC-02: confirmation state without contact shows only the messenger hint', async () => {
+    await create(null);
+    submit('user@example.test');
+    expect(text()).toContain('passwordReset.forgot.success');
+    expect(text()).toContain('passwordReset.forgot.messengerHint');
+    expect(fixture.nativeElement.querySelector('.forgot-contact')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
   it('AC-05: 409 asks to contact the admin directly', async () => {

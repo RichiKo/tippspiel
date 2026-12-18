@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { LoginComponent } from './login/login.component';
 import { RegisterComponent } from './register/register.component';
 import { MaterialModule } from '../../material.module';
@@ -12,7 +13,8 @@ import { TranslateModule } from '@ngx-translate/core';
   styleUrls: ['./auth-landing.component.scss'],
 })
 export class AuthLandingComponent {
-  showLogin = true;
+  private readonly route = inject(ActivatedRoute);
+  showLogin = this.route.snapshot.queryParamMap.get('mode') !== 'register';
   switchToRegister() {
     this.showLogin = false;
   }

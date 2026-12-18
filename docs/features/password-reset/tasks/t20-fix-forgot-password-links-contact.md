@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/auth/components/forgot-password/", "frontend/src/
 owner: "Richard Kolyadko"
 estimate: "M"
 origin: "review-2026-12-18 F-03, F-04"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T20 — Formular „Passwort vergessen?“: Link zur Registrierung und Admin-Kontakt in beiden Zuständen
