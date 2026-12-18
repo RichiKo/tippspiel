@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/auth/components/forgot-password/"]
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 83 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T10 — Formular „Passwort vergessen?“ als standalone Komponente bauen

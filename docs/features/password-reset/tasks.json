@@ -205,7 +205,7 @@
         "frontend/src/app/auth/components/forgot-password/"
       ],
       "file": "docs/features/password-reset/tasks/t10-ui-forgot-password.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T11",
