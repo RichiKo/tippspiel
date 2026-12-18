@@ -35,5 +35,16 @@
 | T25 | Admin-Übersicht meldet bei 401 ab und führt zum Login statt im Kreis | ui | Richard Kolyadko | S | T24 | done | COMMIT |
 | T26 | Admin-Übersicht ans Seitenmuster anpassen, Tabelle mobil scrollbar | ui | Richard Kolyadko | S | T25 | done | COMMIT |
 | T27 | Eigenes Icon für „Reset-Anfragen“ im Header, auch im mobilen Menü | ui | Richard Kolyadko | S | — | done | COMMIT |
+| T28 | Vertrag und Doku auf die Byte-Grenze (AC-14) und die Vorab-Prüfung in redeem nachziehen | docs | Richard Kolyadko | S | — | todo | — |
+| T29 | 7-Tage-Grenze in requestReset gegen echte DB und im Unit-Test absichern | tests | Richard Kolyadko | S | — | todo | — |
+| T30 | E2E-Interleave-Fall: Verwerfen zwischen Lesen und UPDATE in requestReset | tests | Richard Kolyadko | S | T29 | todo | — |
+| T31 | Typfehler im Redeem-Body liefern genau einen Grund invalid | ports | Richard Kolyadko | S | — | todo | — |
+| T32 | p95-Werte der Latenz-Anleitung mit dem Migrations-Aufbau neu messen | tests | Richard Kolyadko | S | T31 | todo | — |
+| T33 | Passwort-Hinweistexte korrekt formulieren und Umlaute im Block passwordReset vereinheitlichen | ui | Richard Kolyadko | S | — | todo | — |
+| T34 | Während einer Admin-Aktion alle Aktionen sperren statt Klicks still zu verwerfen | ui | Richard Kolyadko | S | — | todo | — |
+| T35 | „Erneut laden“ auf der Admin-Seite als ui-button | ui | Richard Kolyadko | S | T34 | todo | — |
+| T36 | Mobile Abstände für Admin-Seite und Auth-Panel, .auth-panel nur einmal definieren | ui | Richard Kolyadko | S | T35 | todo | — |
+| T37 | Auth-Formularstile im Partial zusammenführen, register darauf umstellen | ui | Richard Kolyadko | S | T36 | todo | — |
+| T38 | Zustandswechsel auf „Passwort setzen“ für Screenreader ansagen | ui | Richard Kolyadko | S | T37 | todo | — |
 
-**Total:** 27 tasks (T16–T27: Fixes aus review-2026-12-18), ~19 person-days (S ≈ 0,5 Tag, M ≈ 1 Tag).
+**Total:** 38 tasks (T16–T27: Fixes aus review-2026-12-18, T28–T38: Fixes aus review-2026-12-18-2), ~22 person-days (S ≈ 0,5 Tag, M ≈ 1 Tag).

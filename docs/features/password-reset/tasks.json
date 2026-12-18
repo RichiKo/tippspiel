@@ -516,6 +516,196 @@
       ],
       "file": "docs/features/password-reset/tasks/t27-fix-header-reset-icon.md",
       "status": "done"
+    },
+    {
+      "id": "T28",
+      "title": "Vertrag und Doku auf die Byte-Grenze (AC-14) und die Vorab-Prüfung in redeem nachziehen",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-14",
+        "AC-17"
+      ],
+      "dod": "openapi.yaml beschreibt newPassword als 8 Zeichen bis 72 Bytes (UTF-8) mit Reason password_too_long und erwähnt die günstige Link-Prüfung vor bcrypt; sad.md (§6/§8, Risiko-Zeile), backend/API.md und test-plan.md (Byte-Fall) sind nachgezogen. Der Doku-Spec prüft, dass API.md die Byte-Grenze nennt.",
+      "files_hint": [
+        "docs/features/password-reset/contracts/openapi.yaml",
+        "docs/features/password-reset/sad.md",
+        "backend/API.md",
+        "docs/features/password-reset/test-plan.md",
+        "backend/src/docs/password-reset-docs.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t28-fix-contract-docs-byte-limit.md",
+      "status": "todo"
+    },
+    {
+      "id": "T29",
+      "title": "7-Tage-Grenze in requestReset gegen echte DB und im Unit-Test absichern",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-06"
+      ],
+      "dod": "E2E-Fälle (a)–(c) gegen PostgreSQL grün; Unit-Test prüft cutoff = now − 7d und die Vergleichsoperatoren des CASE-Prädikats. Ein falscher Operator oder Cutoff macht mindestens einen Test rot.",
+      "files_hint": [
+        "backend/test/password-reset.e2e-spec.ts",
+        "backend/src/user/password-reset/password-reset.service.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t29-fix-request-reset-7day-tests.md",
+      "status": "todo"
+    },
+    {
+      "id": "T30",
+      "title": "E2E-Interleave-Fall: Verwerfen zwischen Lesen und UPDATE in requestReset",
+      "layer": "tests",
+      "deps": [
+        "T29"
+      ],
+      "acs": [
+        "AC-06"
+      ],
+      "dod": "Ein E2E-Fall erzwingt das Verwerfen zwischen Lesen und UPDATE und erwartet 204 mit first = last; der bisherige sequenzielle Fall heißt so, wie er prüft.",
+      "files_hint": [
+        "backend/test/password-reset.e2e-spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t30-fix-request-reset-interleave-test.md",
+      "status": "todo"
+    },
+    {
+      "id": "T31",
+      "title": "Typfehler im Redeem-Body liefern genau einen Grund invalid",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-14"
+      ],
+      "dod": "collectFields meldet je Feld höchstens einen Grund, wenn required oder isString verletzt ist (required vor invalid). Controller-Test mit numerischem Passwort.",
+      "files_hint": [
+        "backend/src/user/password-reset/password-reset.controller.ts",
+        "backend/src/user/password-reset/password-reset.controller.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t31-fix-redeem-type-reason.md",
+      "status": "todo"
+    },
+    {
+      "id": "T32",
+      "title": "p95-Werte der Latenz-Anleitung mit dem Migrations-Aufbau neu messen",
+      "layer": "tests",
+      "deps": [
+        "T31"
+      ],
+      "acs": [],
+      "dod": "Die Zeile „Measured run“ trägt neu gemessene Werte mit Datum und Aufbau (Migrationen, Index, CHECKs, Vorab-Prüfung), oder sie ist eindeutig als veraltet gekennzeichnet. Wegwerf-Container sind entfernt.",
+      "files_hint": [
+        "backend/test/password-reset.latency.e2e-spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t32-fix-latency-measurement.md",
+      "status": "todo"
+    },
+    {
+      "id": "T33",
+      "title": "Passwort-Hinweistexte korrekt formulieren und Umlaute im Block passwordReset vereinheitlichen",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-14"
+      ],
+      "dod": "passwordHint und reasons.password_too_long (de + uk) beschreiben die Grenze wie spec AC-14 (72 Zeichen ohne Umlaute, mit Umlauten und anderen Nicht-ASCII-Zeichen weniger). Der Block passwordReset in de.json enthält keine ae/oe/ue-Umschreibungen mehr. i18n-Spec prüft beides.",
+      "files_hint": [
+        "frontend/src/assets/i18n/de.json",
+        "frontend/src/assets/i18n/uk.json",
+        "frontend/src/app/password-reset/services/password-reset-i18n.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t33-fix-password-texts-umlauts.md",
+      "status": "todo"
+    },
+    {
+      "id": "T34",
+      "title": "Während einer Admin-Aktion alle Aktionen sperren statt Klicks still zu verwerfen",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-12"
+      ],
+      "dod": "Solange busyUserId gesetzt ist, sind alle Aktions-Buttons disabled, die aktive Zeile zeigt loading; askDiscard kehrt früh zurück. Der Test „locks only that row“ ist ersetzt durch „locks all rows“ plus Fall „Dialog öffnet nicht während einer Aktion“.",
+      "files_hint": [
+        "frontend/src/app/password-reset/components/reset-requests-admin/reset-requests-admin.component.ts",
+        "frontend/src/app/password-reset/components/reset-requests-admin/reset-requests-admin.component.html",
+        "frontend/src/app/password-reset/components/reset-requests-admin/reset-requests-admin.component.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t34-fix-admin-busy-all-rows.md",
+      "status": "todo"
+    },
+    {
+      "id": "T35",
+      "title": "„Erneut laden“ auf der Admin-Seite als ui-button",
+      "layer": "ui",
+      "deps": [
+        "T34"
+      ],
+      "acs": [],
+      "dod": "Der Retry ist `<ui-button size=\"sm\" variant=\"secondary\">`; Spec prüft, dass er ein ui-button ist und reload auslöst.",
+      "files_hint": [
+        "frontend/src/app/password-reset/components/reset-requests-admin/reset-requests-admin.component.html",
+        "frontend/src/app/password-reset/components/reset-requests-admin/reset-requests-admin.component.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t35-fix-admin-retry-ui-button.md",
+      "status": "todo"
+    },
+    {
+      "id": "T36",
+      "title": "Mobile Abstände für Admin-Seite und Auth-Panel, .auth-panel nur einmal definieren",
+      "layer": "ui",
+      "deps": [
+        "T35"
+      ],
+      "acs": [],
+      "dod": "Admin-Seite: @media 767px → padding --ts-space-4, 430px → --ts-space-3 (wie ranking/bonus-overview). .auth-panel-Stil steht genau einmal (Mixin in _auth-panel.scss), genutzt von _auth-shared und auth-landing, inkl. mobilem Padding wie auf der Landing-Seite.",
+      "files_hint": [
+        "frontend/src/app/password-reset/components/reset-requests-admin/reset-requests-admin.component.scss",
+        "frontend/src/app/auth/components/_auth-shared.scss",
+        "frontend/src/app/auth/components/_auth-panel.scss",
+        "frontend/src/app/auth/components/auth-landing.component.scss"
+      ],
+      "file": "docs/features/password-reset/tasks/t36-fix-mobile-spacing-auth-panel.md",
+      "status": "todo"
+    },
+    {
+      "id": "T37",
+      "title": "Auth-Formularstile im Partial zusammenführen, register darauf umstellen",
+      "layer": "ui",
+      "deps": [
+        "T36"
+      ],
+      "acs": [],
+      "dod": ".auth-form, .full-width, .auth-meta, .auth-submit und .auth-error stehen nur noch im Partial; login, reset-password und register nutzen es. Keine Doppeldefinitionen mehr.",
+      "files_hint": [
+        "frontend/src/app/auth/components/_auth-shared.scss",
+        "frontend/src/app/auth/components/login/login.component.scss",
+        "frontend/src/app/auth/components/reset-password/reset-password.component.scss",
+        "frontend/src/app/auth/components/register/register.component.scss"
+      ],
+      "file": "docs/features/password-reset/tasks/t37-fix-auth-styles-consolidate.md",
+      "status": "todo"
+    },
+    {
+      "id": "T38",
+      "title": "Zustandswechsel auf „Passwort setzen“ für Screenreader ansagen",
+      "layer": "ui",
+      "deps": [
+        "T37"
+      ],
+      "acs": [
+        "AC-14",
+        "AC-15"
+      ],
+      "dod": "<h2> steht außerhalb des @switch; checking und success tragen role=\"status\", .auth-error-Meldungen role=\"alert\". Specs je Zustand.",
+      "files_hint": [
+        "frontend/src/app/auth/components/reset-password/reset-password.component.html",
+        "frontend/src/app/auth/components/reset-password/reset-password.component.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t38-fix-reset-password-a11y.md",
+      "status": "todo"
     }
   ]
 }
