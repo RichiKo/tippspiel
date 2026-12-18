@@ -686,7 +686,7 @@
         "frontend/src/app/auth/components/register/register.component.scss"
       ],
       "file": "docs/features/password-reset/tasks/t37-fix-auth-styles-consolidate.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T38",

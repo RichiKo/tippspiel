@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/auth/components/_auth-shared.scss", "frontend/src
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-11"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T37 — Auth-Formularstile im Partial zusammenführen, register darauf umstellen

@@ -277,6 +277,23 @@ describe('ResetPasswordComponent', () => {
     expect(el().querySelector('form')).toBeNull();
   });
 
+  it('G-11: shared auth styles match the login page (auth-meta, auth-form, full-width)', async () => {
+    const pending = new Subject<void>();
+    verifyLink.and.returnValue(pending);
+    await create('#tok');
+    const meta = getComputedStyle(el().querySelector('.auth-meta') as HTMLElement);
+    expect(meta.marginTop).toBe('6px');
+    expect(meta.marginBottom).withContext('auth-meta like login: margin 6px 0 0').toBe('0px');
+    expect(meta.fontSize).toBe('14.4px');
+    pending.next();
+    pending.complete();
+    fixture.detectChanges();
+    const form = getComputedStyle(el().querySelector('.auth-form') as HTMLElement);
+    expect(form.display).toBe('flex');
+    expect(form.flexDirection).toBe('column');
+    expect(form.rowGap).toBe('12px');
+  });
+
   it('T22: content is wrapped in the shared auth page container and card', async () => {
     await create('#tok');
     const page = fixture.nativeElement.querySelector('.auth-page') as HTMLElement | null;
