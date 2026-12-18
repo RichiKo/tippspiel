@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|---|
 | T1 | Reset-Spalten an users per Migration anlegen und in der UserEntity abbilden | migration | Richard Kolyadko | S | — | done | COMMIT |
 | T2 | Uhr, Fristen-Prädikate und Reset-Token als reine Bausteine bauen | domain | Richard Kolyadko | S | — | done | COMMIT |
-| T3 | Reset-Anfrage stellen und Admin-Kontaktadresse liefern im PasswordResetService | app | Richard Kolyadko | M | T1, T2 | todo | — |
+| T3 | Reset-Anfrage stellen und Admin-Kontaktadresse liefern im PasswordResetService | app | Richard Kolyadko | M | T1, T2 | done | COMMIT |
 | T4 | Offene Anfragen auflisten, Reset-Link erzeugen und Anfrage verwerfen im PasswordResetService | app | Richard Kolyadko | M | T3 | todo | — |
 | T5 | Reset-Link prüfen und per bedingtem UPDATE einlösen im PasswordResetService | app | Richard Kolyadko | M | T4 | todo | — |
 | T6 | PasswordResetController mit DTOs, Validierung und Admin-Guards anlegen und im UserModule registrieren | ports | Richard Kolyadko | M | T5 | todo | — |

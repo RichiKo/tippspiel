@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/password-reset.service.ts", "backe
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 88 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T3 — Reset-Anfrage stellen und Admin-Kontaktadresse liefern im PasswordResetService

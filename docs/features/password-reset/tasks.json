@@ -64,7 +64,7 @@
         "backend/src/user/password-reset/password-reset.errors.ts"
       ],
       "file": "docs/features/password-reset/tasks/t03-app-request-reset.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T4",
