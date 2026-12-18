@@ -32,9 +32,9 @@
       <div class="notice" role="alert">
         <p>{{ errorKey()! | translate }}</p>
         @if (errorKey() === 'passwordReset.errors.generic') {
-          <button type="button" (click)="reload()">
-            {{ 'dashboard.states.retry' | translate }}
-          </button>
+          <ui-button size="sm" variant="secondary" data-testid="retry" (click)="reload()">{{
+            'dashboard.states.retry' | translate
+          }}</ui-button>
         }
       </div>
     } @else if (requests().length === 0) {

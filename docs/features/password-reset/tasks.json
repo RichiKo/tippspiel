@@ -650,7 +650,7 @@
         "frontend/src/app/password-reset/components/reset-requests-admin/reset-requests-admin.component.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t35-fix-admin-retry-ui-button.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T36",

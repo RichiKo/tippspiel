@@ -154,6 +154,21 @@ describe('ResetRequestsAdminComponent', () => {
     expect(listRequests).toHaveBeenCalledTimes(2);
     expect(el.textContent).toContain('alice');
   });
+  it('G-10: retry is a ui-button (secondary, sm) and reloads on click', async () => {
+    const el = await setup(httpError(500));
+    const host = el.querySelector<HTMLElement>('[data-testid="retry"]');
+    expect(host).withContext('retry button').not.toBeNull();
+    expect(host!.tagName.toLowerCase()).toBe('ui-button');
+    const btn = host!.querySelector('button')!;
+    expect(btn.classList).toContain('ui-button--secondary');
+    expect(btn.classList).toContain('ui-button--sm');
+    listRequests.and.returnValue(of([req({})]));
+    btn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(listRequests).toHaveBeenCalledTimes(2);
+    expect(el.textContent).toContain('alice');
+  });
 });
 
 describe('ResetRequestsAdminComponent actions (T13)', () => {
