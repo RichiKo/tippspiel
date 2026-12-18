@@ -372,7 +372,7 @@
         "backend/test/password-reset.latency.e2e-spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t19-fix-entity-token-index.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T20",

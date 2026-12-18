@@ -50,5 +50,16 @@ describe('UserService', () => {
         expect(col?.options.length).toBe(expected[name].length);
       },
     );
+
+    it('declares the unique index IDX_users_reset_token_hash like the migration (F-11)', () => {
+      const idx = getMetadataArgsStorage().indices.find(
+        (i) =>
+          i.target === UserEntity && i.name === 'IDX_users_reset_token_hash',
+      );
+
+      expect(idx).toBeDefined();
+      expect(idx?.unique).toBe(true);
+      expect(idx?.columns).toEqual(['resetTokenHash']);
+    });
   });
 });

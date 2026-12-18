@@ -20,10 +20,13 @@
 //        rsync -a --exclude node_modules --exclude dist --exclude '.env*' backend/ /tmp/pr-ctx/
 //        docker build -t pr-latency-backend /tmp/pr-ctx
 //        docker run -d --name pr-latency-app --network pr-latency -p 127.0.0.1:3000:3000 \
-//          -e NODE_ENV=production -e JWT_SECRET=latency -e TYPEORM_SYNCHRONIZE=true \
+//          -e NODE_ENV=production -e JWT_SECRET=latency \
 //          -e DATABASE_HOST=pr-latency-pg -e DATABASE_USER=postgres -e DATABASE_PASSWORD=test \
 //          -e DATABASE_NAME=tippspiel_latency -e PASSWORD_RESET_ADMIN_CONTACT=admin@example.test \
 //          pr-latency-backend
+//      Build the schema from the migrations (incl. IDX_users_reset_token_hash and the CHECKs),
+//      not via TYPEORM_SYNCHRONIZE, so the p95 values apply to the production schema:
+//        docker exec pr-latency-app npm run db:run:prod
 //   2. Register an admin (POST /users) and promote it:
 //        docker exec pr-latency-pg psql -U postgres tippspiel_latency \
 //          -c "UPDATE users SET role = 'admin' WHERE email = '<admin email>'"

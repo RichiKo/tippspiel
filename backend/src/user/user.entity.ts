@@ -4,8 +4,9 @@ import {
   BeforeUpdate,
   Column,
   Entity,
-  PrimaryGeneratedColumn,
+  Index,
   OneToMany,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
 import { UserRole } from './user-rolle.enum';
 import { MembershipEntity } from '../membership/membership.entity';
@@ -40,6 +41,7 @@ export class UserEntity {
   @Column({ type: 'timestamptz', nullable: true, select: false })
   resetLastRequestedAt: Date | null;
 
+  @Index('IDX_users_reset_token_hash', { unique: true })
   @Column({ type: 'varchar', length: 64, nullable: true, select: false })
   resetTokenHash: string | null;
 

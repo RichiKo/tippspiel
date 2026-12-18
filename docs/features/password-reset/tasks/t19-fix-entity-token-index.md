@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/user.entity.ts", "backend/src/user/user.service.s
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-11"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T19 — UNIQUE-Index auf resetTokenHash in der UserEntity abbilden und Latenz-Anleitung auf Migrationen umstellen
