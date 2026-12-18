@@ -1,3 +1,5 @@
+@use '../auth-shared';
+
 .auth-form {
   width: 100%;
   display: flex;
@@ -11,40 +13,6 @@
 
 mat-form-field {
   width: 100%;
-}
-
-.auth-submit {
-  margin-top: 4px;
-  min-height: 46px;
-  border-radius: 10px;
-  font-weight: 700;
-  --mdc-filled-button-container-color: var(--ts-primary-600);
-  --mdc-filled-button-label-text-color: #ffffff;
-  --mat-filled-button-state-layer-color: #ffffff;
-  background: var(--ts-primary-600);
-  color: #ffffff;
-  transition: all 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  &:hover:not(:disabled) {
-    --mdc-filled-button-container-color: var(--ts-primary-700);
-    background: var(--ts-primary-700);
-    transform: translateY(-1px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ts-focus-ring);
-    outline-offset: 2px;
-  }
-}
-
-.auth-error {
-  margin: 0;
-  border: 1px solid rgba(220, 38, 38, 0.35);
-  background: rgba(220, 38, 38, 0.08);
-  color: var(--ts-error);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 0.88rem;
 }
 
 .auth-meta {

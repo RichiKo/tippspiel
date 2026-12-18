@@ -57,6 +57,13 @@ describe('ForgotPasswordComponent', () => {
     fixture.detectChanges();
   }
 
+  it('T22: content is wrapped in the shared auth page container and card', async () => {
+    await create();
+    const page = fixture.nativeElement.querySelector('.auth-page') as HTMLElement | null;
+    expect(page).not.toBeNull();
+    expect(page!.querySelector(':scope > .auth-panel')).not.toBeNull();
+  });
+
   it('AC-02: shows contact address and messenger hint', async () => {
     await create('admin@example.test');
     expect(text()).toContain('admin@example.test');

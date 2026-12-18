@@ -238,6 +238,13 @@ describe('ResetPasswordComponent', () => {
     expect(el().querySelector('form')).toBeNull();
   });
 
+  it('T22: content is wrapped in the shared auth page container and card', async () => {
+    await create('#tok');
+    const page = fixture.nativeElement.querySelector('.auth-page') as HTMLElement | null;
+    expect(page).not.toBeNull();
+    expect(page!.querySelector(':scope > .auth-panel')).not.toBeNull();
+  });
+
   it('double submit: second submit while pending sends only one request', async () => {
     redeem.and.returnValue(new Subject());
     await create('#tok');

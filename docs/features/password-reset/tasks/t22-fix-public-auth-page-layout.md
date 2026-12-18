@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/auth/components/forgot-password/forgot-password.c
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-07"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T22 — Seitenlayout für „Passwort vergessen?“ und „Passwort setzen“ im Stil der Auth-Seiten, Stile zusammenführen

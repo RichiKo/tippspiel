@@ -430,7 +430,7 @@
         "frontend/src/app/auth/components/login/login.component.scss"
       ],
       "file": "docs/features/password-reset/tasks/t22-fix-public-auth-page-layout.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T23",
