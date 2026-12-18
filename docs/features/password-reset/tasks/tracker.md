@@ -28,7 +28,7 @@
 | T18 | Pflichtfelder und Byte-Grenze im Redeem-DTO prüfen | ports | Richard Kolyadko | S | — | done | COMMIT |
 | T19 | UNIQUE-Index auf resetTokenHash in der UserEntity abbilden und Latenz-Anleitung auf Migrationen umstellen | migration | Richard Kolyadko | S | — | done | COMMIT |
 | T20 | Formular „Passwort vergessen?“: Link zur Registrierung und Admin-Kontakt in beiden Zuständen | ui | Richard Kolyadko | M | — | done | COMMIT |
-| T21 | Seite „Passwort setzen“: eigener Fehlerzustand mit „Erneut versuchen“ bei Netzwerk- und Serverfehlern | ui | Richard Kolyadko | S | — | todo | — |
+| T21 | Seite „Passwort setzen“: eigener Fehlerzustand mit „Erneut versuchen“ bei Netzwerk- und Serverfehlern | ui | Richard Kolyadko | S | — | done | COMMIT |
 | T22 | Seitenlayout für „Passwort vergessen?“ und „Passwort setzen“ im Stil der Auth-Seiten, Stile zusammenführen | ui | Richard Kolyadko | S | T20, T21 | todo | — |
 | T23 | Passwortgrenzen in den Fehlermeldungen nennen und als Hinweis am Passwortfeld zeigen | ui | Richard Kolyadko | S | T18, T22 | todo | — |
 | T24 | Admin-Aktionen „Link erzeugen“ und „Verwerfen“ während des Requests sperren | ui | Richard Kolyadko | S | — | todo | — |

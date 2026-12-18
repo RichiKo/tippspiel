@@ -16,7 +16,7 @@ import {
 } from '../../../password-reset/services/password-reset.service';
 import { ValidationReason } from '../../../password-reset/types/password-reset.types';
 
-type ViewState = 'checking' | 'form' | 'success' | 'invalid';
+type ViewState = 'checking' | 'form' | 'success' | 'invalid' | 'error';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   const pw = group.get('newPassword')?.value;
@@ -62,9 +62,19 @@ export class ResetPasswordComponent {
       this.state.set('invalid');
       return;
     }
+    this.verify();
+  }
+
+  retry(): void {
+    this.state.set('checking');
+    this.verify();
+  }
+
+  private verify(): void {
     this.service.verifyLink(this.token).subscribe({
       next: () => this.state.set('form'),
-      error: () => this.state.set('invalid'),
+      error: (err: HttpErrorResponse) =>
+        this.state.set(err.status === 400 || err.status === 410 ? 'invalid' : 'error'),
     });
   }
 

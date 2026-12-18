@@ -894,7 +894,8 @@
       "submitting": "Bitte warten...",
       "success": "Dein Passwort wurde gespeichert. Du kannst dich jetzt mit {{email}} einloggen.",
       "toLogin": "Zum Login",
-      "checking": "Link wird geprueft..."
+      "checking": "Link wird geprueft...",
+      "retry": "Erneut versuchen"
     },
     "admin": {
       "title": "Passwort-Reset-Anfragen",

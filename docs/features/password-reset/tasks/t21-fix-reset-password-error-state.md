@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/auth/components/reset-password/reset-password.com
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-06"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T21 — Seite „Passwort setzen“: eigener Fehlerzustand mit „Erneut versuchen“ bei Netzwerk- und Serverfehlern

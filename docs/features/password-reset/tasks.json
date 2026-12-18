@@ -409,7 +409,7 @@
         "frontend/src/app/auth/components/reset-password/reset-password.component.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t21-fix-reset-password-error-state.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T22",

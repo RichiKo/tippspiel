@@ -26,6 +26,15 @@ describe('password-reset i18n', () => {
     expect(deKeys).toContain('passwordReset.admin.linkValidUntil');
   });
 
+  it('F-06: both languages have passwordReset.reset.retry', async () => {
+    for (const lang of ['de', 'uk']) {
+      const json = await load(lang);
+      expect(flatKeys(json['passwordReset'], 'passwordReset')).toContain(
+        'passwordReset.reset.retry',
+      );
+    }
+  });
+
   it('both languages have auth.login.forgotPassword', async () => {
     for (const lang of ['de', 'uk']) {
       const json = await load(lang);

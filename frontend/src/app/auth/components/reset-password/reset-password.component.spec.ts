@@ -104,6 +104,44 @@ describe('ResetPasswordComponent', () => {
     expect(el().querySelector('form')).toBeNull();
   });
 
+  [500, 0].forEach((status) => {
+    it(`AC-15/F-06: verify ${status} -> generic error + retry, not invalid message`, async () => {
+      verifyLink.and.returnValue(throwError(() => err(status)));
+      await create('#tok');
+      expect(text()).toContain('passwordReset.errors.generic');
+      expect(text()).toContain('passwordReset.reset.retry');
+      expect(text()).not.toContain('passwordReset.errors.link_invalid');
+      expect(el().querySelector('form')).toBeNull();
+    });
+  });
+
+  it('AC-15/F-06: verify 400 -> still invalid message, no retry', async () => {
+    verifyLink.and.returnValue(throwError(() => err(400)));
+    await create('#tok');
+    expect(text()).toContain('passwordReset.errors.link_invalid');
+    expect(text()).not.toContain('passwordReset.reset.retry');
+  });
+
+  it('AC-15/F-06: verify 410 -> no retry button', async () => {
+    verifyLink.and.returnValue(throwError(() => err(410)));
+    await create('#tok');
+    expect(text()).not.toContain('passwordReset.reset.retry');
+    expect(el().querySelector('button')).toBeNull();
+  });
+
+  it('F-06: retry re-verifies with the same token and shows the form on success', async () => {
+    verifyLink.and.returnValues(throwError(() => err(500)), of(undefined));
+    await create('#tok123');
+    const btn = el().querySelector('button') as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    btn.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(verifyLink).toHaveBeenCalledTimes(2);
+    expect(verifyLink.calls.argsFor(1)).toEqual(['tok123']);
+    expect(el().querySelector('form')).not.toBeNull();
+  });
+
   it('shows form only after verify returns 204', async () => {
     const pending = new Subject<void>();
     verifyLink.and.returnValue(pending);
