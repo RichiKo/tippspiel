@@ -214,3 +214,4 @@ Traceability: Problem, Nutzer, Out-of-scope und Risiken stammen aus `docs/idea-b
 
 - [ ] Gibt es in Produktion Accounts, deren E-Mails sich nur in der Groß-/Kleinschreibung unterscheiden? Default now: AC-05 behandelt mehrdeutige Treffer, indem der Teilnehmer an den Admin verwiesen wird. — owner: Richard Kolyadko, due: vor `sdd:data-model`
 - [ ] Was ist der konkrete Anlass für die Umsetzung jetzt (Brief §4), und betrifft er ein verlorenes oder fremdes Gerät? Default now: bestehende Anmeldungen bleiben nach dem Reset gültig (Non-goal). — owner: Richard Kolyadko, due: vor `sdd:ship`
+- [ ] Contract-Test: Antworten der E2E-Suite (Erfolg und jeder Fehlercode) gegen die Schemas aus `contracts/openapi.yaml` validieren (test-plan.md:78; Review 2026-12-18, F-02). Default now: manueller Abgleich im Review ergab keine Abweichung. — owner: Richard Kolyadko, due: nach Go-live
