@@ -1,95 +1,100 @@
-<ui-page-header [title]="'passwordReset.admin.title' | translate" />
+<section class="reset-requests-view">
+  <ui-card variant="elevated" padding="lg" class="reset-requests-shell">
+    <ui-page-header [title]="'passwordReset.admin.title' | translate" />
 
-@if (actionMessageKey()) {
-  <p class="notice" role="alert">{{ actionMessageKey()! | translate }}</p>
-}
-@if (generated(); as g) {
-  <ui-card data-testid="link-panel">
-    <p class="link" data-testid="link-text">{{ g.link }}</p>
-    <p>
-      {{ 'passwordReset.admin.linkValidUntil' | translate: { expiresAt: (g.expiresAt | date: 'short') } }}
-    </p>
-    <p>{{ 'passwordReset.admin.shownOnce' | translate }}</p>
-    <ui-button size="sm" data-testid="copy-link" (click)="copyLink()">{{
-      'passwordReset.admin.copy' | translate
-    }}</ui-button>
-    <ui-button size="sm" variant="secondary" data-testid="close-link" (click)="closeLink()">{{
-      'passwordReset.admin.close' | translate
-    }}</ui-button>
-    @if (copyState() === 'copied') {
-      <p role="status">{{ 'passwordReset.admin.copied' | translate }}</p>
-    } @else if (copyState() === 'failed') {
-      <p role="alert">{{ 'passwordReset.admin.copyFailed' | translate }}</p>
+    @if (actionMessageKey()) {
+      <p class="notice" role="alert">{{ actionMessageKey()! | translate }}</p>
+    }
+    @if (generated(); as g) {
+      <ui-card data-testid="link-panel">
+        <p class="link" data-testid="link-text">{{ g.link }}</p>
+        <p>
+          {{ 'passwordReset.admin.linkValidUntil' | translate: { expiresAt: (g.expiresAt | date: 'short') } }}
+        </p>
+        <p>{{ 'passwordReset.admin.shownOnce' | translate }}</p>
+        <ui-button size="sm" data-testid="copy-link" (click)="copyLink()">{{
+          'passwordReset.admin.copy' | translate
+        }}</ui-button>
+        <ui-button size="sm" variant="secondary" data-testid="close-link" (click)="closeLink()">{{
+          'passwordReset.admin.close' | translate
+        }}</ui-button>
+        @if (copyState() === 'copied') {
+          <p role="status">{{ 'passwordReset.admin.copied' | translate }}</p>
+        } @else if (copyState() === 'failed') {
+          <p role="alert">{{ 'passwordReset.admin.copyFailed' | translate }}</p>
+        }
+      </ui-card>
+    }
+
+    @if (loading()) {
+      <p>{{ 'dashboard.states.loading' | translate }}</p>
+    } @else if (errorKey()) {
+      <div class="notice" role="alert">
+        <p>{{ errorKey()! | translate }}</p>
+        @if (errorKey() === 'passwordReset.errors.generic') {
+          <button type="button" (click)="reload()">
+            {{ 'dashboard.states.retry' | translate }}
+          </button>
+        }
+      </div>
+    } @else if (requests().length === 0) {
+      <p>{{ 'passwordReset.admin.empty' | translate }}</p>
+    } @else {
+      <div class="reset-requests-table-wrap">
+      <table class="requests">
+          <thead>
+            <tr>
+              <th>{{ 'passwordReset.admin.username' | translate }}</th>
+              <th>{{ 'passwordReset.admin.email' | translate }}</th>
+              <th>{{ 'passwordReset.admin.lastRequestedAt' | translate }}</th>
+              <th>{{ 'passwordReset.admin.link' | translate }}</th>
+              <th>{{ 'passwordReset.admin.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of requests(); track r.userId) {
+              <tr>
+                <td>{{ r.username }}</td>
+                <td>{{ r.email }}</td>
+                <td>{{ r.lastRequestedAt | date: 'short' }}</td>
+                <td>
+                  @if (r.linkExpiresAt) {
+                    <ui-badge tone="info">{{
+                      'passwordReset.admin.linkValidUntil'
+                        | translate: { expiresAt: (r.linkExpiresAt | date: 'short') }
+                    }}</ui-badge>
+                  }
+                  @if (!r.linkable) {
+                    <ui-badge tone="warning">{{
+                      'passwordReset.admin.notLinkable' | translate
+                    }}</ui-badge>
+                  }
+                </td>
+                <td class="actions">
+                  <ui-button
+                    size="sm"
+                    [attr.data-testid]="'create-link-' + r.userId"
+                    [disabled]="!r.linkable || busyUserId() === r.userId"
+                    (click)="createLink(r.userId)"
+                    >{{ 'passwordReset.admin.createLink' | translate }}</ui-button
+                  >
+                  <ui-button
+                    size="sm"
+                    variant="danger"
+                    [attr.data-testid]="'discard-' + r.userId"
+                    [disabled]="busyUserId() === r.userId"
+                    (click)="askDiscard(r)"
+                    >{{ 'passwordReset.admin.discard' | translate }}</ui-button
+                  >
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+    </div>
     }
   </ui-card>
-}
-
-@if (loading()) {
-  <p>{{ 'dashboard.states.loading' | translate }}</p>
-} @else if (errorKey()) {
-  <div class="notice" role="alert">
-    <p>{{ errorKey()! | translate }}</p>
-    @if (errorKey() === 'passwordReset.errors.generic') {
-      <button type="button" (click)="reload()">
-        {{ 'dashboard.states.retry' | translate }}
-      </button>
-    }
-  </div>
-} @else if (requests().length === 0) {
-  <p>{{ 'passwordReset.admin.empty' | translate }}</p>
-} @else {
-  <table class="requests">
-    <thead>
-      <tr>
-        <th>{{ 'passwordReset.admin.username' | translate }}</th>
-        <th>{{ 'passwordReset.admin.email' | translate }}</th>
-        <th>{{ 'passwordReset.admin.lastRequestedAt' | translate }}</th>
-        <th>{{ 'passwordReset.admin.link' | translate }}</th>
-        <th>{{ 'passwordReset.admin.actions' | translate }}</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (r of requests(); track r.userId) {
-        <tr>
-          <td>{{ r.username }}</td>
-          <td>{{ r.email }}</td>
-          <td>{{ r.lastRequestedAt | date: 'short' }}</td>
-          <td>
-            @if (r.linkExpiresAt) {
-              <ui-badge tone="info">{{
-                'passwordReset.admin.linkValidUntil'
-                  | translate: { expiresAt: (r.linkExpiresAt | date: 'short') }
-              }}</ui-badge>
-            }
-            @if (!r.linkable) {
-              <ui-badge tone="warning">{{
-                'passwordReset.admin.notLinkable' | translate
-              }}</ui-badge>
-            }
-          </td>
-          <td class="actions">
-            <ui-button
-              size="sm"
-              [attr.data-testid]="'create-link-' + r.userId"
-              [disabled]="!r.linkable || busyUserId() === r.userId"
-              (click)="createLink(r.userId)"
-              >{{ 'passwordReset.admin.createLink' | translate }}</ui-button
-            >
-            <ui-button
-              size="sm"
-              variant="danger"
-              [attr.data-testid]="'discard-' + r.userId"
-              [disabled]="busyUserId() === r.userId"
-              (click)="askDiscard(r)"
-              >{{ 'passwordReset.admin.discard' | translate }}</ui-button
-            >
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-}
-
+</section>
 
 <app-confirmation-dialog
   [visible]="!!discardTarget()"

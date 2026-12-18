@@ -500,7 +500,7 @@
         "frontend/src/app/password-reset/components/reset-requests-admin/"
       ],
       "file": "docs/features/password-reset/tasks/t26-fix-admin-page-layout.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T27",

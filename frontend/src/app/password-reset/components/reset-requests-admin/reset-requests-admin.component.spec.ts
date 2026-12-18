@@ -84,6 +84,15 @@ describe('ResetRequestsAdminComponent', () => {
     expect(text).toMatch(/2026|10\.12\.|12\/10/);
   });
 
+  it('F-15: page is wrapped in reset-requests-view and the table scrolls horizontally', async () => {
+    const el = await setup(of([req({})]));
+    expect(el.querySelector('section.reset-requests-view')).not.toBeNull();
+    const wrap = el.querySelector('.reset-requests-table-wrap') as HTMLElement;
+    expect(wrap).not.toBeNull();
+    expect(wrap.querySelector('table.requests')).not.toBeNull();
+    expect(getComputedStyle(wrap).overflowX).toBe('auto');
+  });
+
   it('AC-07: valid link shows "Link erzeugt, gueltig bis"', async () => {
     const el = await setup(
       of([req({ linkExpiresAt: '2026-12-20T10:00:00.000Z' })]),

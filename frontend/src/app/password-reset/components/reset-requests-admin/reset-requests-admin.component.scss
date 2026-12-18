@@ -1,16 +1,36 @@
+:host {
+  display: block;
+}
+
+.reset-requests-view {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--ts-space-6);
+}
+
+.reset-requests-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-4);
+}
+
+.reset-requests-table-wrap {
+  overflow-x: auto;
+}
+
 .requests {
   width: 100%;
   border-collapse: collapse;
 
   th,
   td {
-    padding: 8px 12px;
+    padding: var(--ts-space-2) var(--ts-space-3);
     text-align: left;
   }
 }
 
 .notice {
-  padding: 12px 0;
+  padding: var(--ts-space-3) 0;
 }
 
 .link {
@@ -20,5 +40,5 @@
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: var(--ts-space-2);
 }

@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/password-reset/components/reset-requests-admin/"]
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-15"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T26 — Admin-Übersicht ans Seitenmuster anpassen, Tabelle mobil scrollbar
