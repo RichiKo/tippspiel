@@ -164,7 +164,7 @@
         "backend/test/password-reset.latency.e2e-spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t08-tests-latency.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T9",

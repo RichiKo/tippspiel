@@ -9,8 +9,8 @@ files_hint: ["backend/test/password-reset.latency.e2e-spec.ts"]
 owner: "Richard Kolyadko"
 estimate: "S"
 context_budget: "M"   # measured: 49 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T8 — Latenz-Test für Reset-Anfrage sowie Link prüfen und Passwort setzen gegen die lokale Docker-Umgebung schreiben

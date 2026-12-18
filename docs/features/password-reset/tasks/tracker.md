@@ -15,7 +15,7 @@
 | T5 | Reset-Link prüfen und per bedingtem UPDATE einlösen im PasswordResetService | app | Richard Kolyadko | M | T4 | done | COMMIT |
 | T6 | PasswordResetController mit DTOs, Validierung und Admin-Guards anlegen und im UserModule registrieren | ports | Richard Kolyadko | M | T5 | done | COMMIT |
 | T7 | Backend-E2E-Tests für Berechtigung, Login nach Reset, paralleles Einlösen und Datenschutz schreiben | tests | Richard Kolyadko | M | T6 | todo | — |
-| T8 | Latenz-Test für Reset-Anfrage sowie Link prüfen und Passwort setzen gegen die lokale Docker-Umgebung schreiben | tests | Richard Kolyadko | S | T6 | todo | — |
+| T8 | Latenz-Test für Reset-Anfrage sowie Link prüfen und Passwort setzen gegen die lokale Docker-Umgebung schreiben | tests | Richard Kolyadko | S | T6 | done | COMMIT |
 | T9 | Frontend-Client, Typen und alle i18n-Texte für den Passwort-Reset anlegen | ui | Richard Kolyadko | M | — | done | COMMIT |
 | T10 | Formular „Passwort vergessen?“ als standalone Komponente bauen | ui | Richard Kolyadko | M | T9 | done | COMMIT |
 | T11 | Seite hinter dem Reset-Link zum Setzen des neuen Passworts bauen | ui | Richard Kolyadko | M | T9 | done | COMMIT |
