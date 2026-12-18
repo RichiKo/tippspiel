@@ -1,0 +1,477 @@
+# Contract for password-reset — derived, not hand-written:
+#   fields + constraints  ← data-model.md (users + the four reset columns) and the existing users DDL
+#   error responses       ← sad.md §6 alt-branches (Abläufe 1–3, 5–9)
+#   endpoint list + shape ← spec.md §4 US-01..US-06 / §5 AC-01..AC-17
+# Field origins and drift check: api-sync-report.md next to this file.
+#
+# Repo conventions followed (see api-sync-report.md, "Deviations from the skill defaults"):
+#   - no URL versioning; the SPA calls relative /api, nginx strips /api before the backend
+#   - no pagination on the admin list (small table, spec wants all open requests)
+#   - camelCase JSON properties, as the users columns and existing responses
+#   - 401/403 come from the shared AuthGuard/AdminGuard with Nest's default body (NestHttpError)
+openapi: 3.1.0
+
+info:
+  title: Tippspiel Password Reset API
+  version: 0.1.0
+  description: |
+    Teilnehmer, die ihr Passwort vergessen haben, kommen heute nur per Datenbankeingriff des Admins
+    wieder in ihren Account; einen Mailserver gibt es nicht. Diese API lässt einen Teilnehmer über
+    „Passwort vergessen?“ eine Reset-Anfrage stellen, den Admin die offenen Anfragen sehen und nur für
+    linkfähige Anfragen einen einmal nutzbaren, 6 Stunden gültigen Reset-Link erzeugen, den er per
+    Direktnachricht schickt, und den Teilnehmer über diesen Link ein neues Passwort setzen
+    (spec.md §1). Der Token steht im Link nur im URL-Fragment und geht ausschließlich im JSON-Body
+    an diese API (ADR-0005).
+
+servers:
+  - url: /api
+    description: Same origin behind the frontend nginx (proxy strips /api)
+  - url: http://localhost:3000
+    description: Backend directly (local development)
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: public
+    description: Without login — request a reset, read the admin contact, verify and redeem a link
+  - name: admin
+    description: Role admin or super_admin (AuthGuard + AdminGuard)
+
+paths:
+  /password-reset/contact:
+    get:
+      tags: [public]
+      summary: Admin-Kontaktadresse für das Formular „Passwort vergessen?“ lesen
+      description: |
+        Liefert die in `PASSWORD_RESET_ADMIN_CONTACT` konfigurierte Adresse; ist sie leer oder nicht
+        gesetzt, `null` — das Formular zeigt dann nur den Messenger-Hinweis (AC-02).
+      operationId: getPasswordResetContact
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordResetContact" }
+              examples:
+                configured:
+                  value: { adminContact: "admin@example.test" }
+                notConfigured:
+                  value: { adminContact: null }
+
+  /password-reset/requests:
+    post:
+      tags: [public]
+      summary: Reset-Anfrage stellen
+      description: |
+        Sucht den Account per E-Mail ohne Groß-/Kleinschreibung. Genau ein Treffer: speichert die
+        Anfrage (AC-01) bzw. setzt bei offener Anfrage nur den Zeitpunkt der letzten Anfrage, ein
+        gültiger Reset-Link bleibt gültig (AC-06). Beide Fälle antworten gleich.
+      operationId: requestPasswordReset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordResetRequestCreate" }
+            example:
+              email: "user-1@example.test"
+      responses:
+        "204":
+          description: Anfrage eingegangen — neu angelegt oder bestehende offene Anfrage aufgefrischt (AC-01, AC-06)
+        "400":
+          description: Keine gültige E-Mail-Adresse oder Feld fehlt (AC-04, Ablauf 5)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                code: "password_reset.validation_failed"
+                message: "Validation failed"
+                details:
+                  fields:
+                    - { field: "email", reason: "email_invalid" }
+        "404":
+          description: Kein Account mit dieser E-Mail; nichts gespeichert (AC-03, Ablauf 1 „kein Account“)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                code: "password_reset.account_not_found"
+                message: "No account with this email"
+        "409":
+          description: Mehrere Accounts passen ohne Groß-/Kleinschreibung; nichts gespeichert (AC-05, Ablauf 1 „mehrere Accounts“)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                code: "password_reset.account_ambiguous"
+                message: "Email matches more than one account"
+
+    get:
+      tags: [admin]
+      summary: Offene Reset-Anfragen auflisten
+      description: |
+        Nur offene Anfragen (letzte Anfrage höchstens 7 Tage her oder Reset-Link noch gültig), neueste
+        letzte Anfrage zuerst (AC-07, Ablauf 2). Ohne Paginierung: höchstens eine offene Anfrage je
+        Account, die Liste ist durch die Zahl der Accounts begrenzt (Spec §3).
+      operationId: listPasswordResetRequests
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PasswordResetRequest" }
+              example:
+                - userId: 7
+                  username: "Test User"
+                  email: "user-7@example.test"
+                  lastRequestedAt: "2026-12-17T09:15:00Z"
+                  linkExpiresAt: "2026-12-17T15:20:00Z"
+                  linkable: true
+                - userId: 3
+                  username: "Other Test User"
+                  email: "user-3@example.test"
+                  lastRequestedAt: "2026-12-10T08:00:00Z"
+                  linkExpiresAt: "2026-12-17T11:00:00Z"
+                  linkable: false
+        "401": { $ref: "#/components/responses/NotAuthenticated" }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+
+  /password-reset/requests/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    delete:
+      tags: [admin]
+      summary: Reset-Anfrage verwerfen
+      description: |
+        Bedingtes Update nur bei offener Anfrage; leert Anfrage und Reset-Link des Accounts, ein
+        erzeugter Link ist danach ungültig (AC-12, Ablauf 7).
+      operationId: discardPasswordResetRequest
+      responses:
+        "204":
+          description: Anfrage verworfen, ein erzeugter Link entwertet
+        "400": { $ref: "#/components/responses/InvalidUserId" }
+        "401": { $ref: "#/components/responses/NotAuthenticated" }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+        "409":
+          description: Keine offene Anfrage (mehr) für diesen Account, auch bei unbekannter Account-ID (Ablauf 7 „nicht mehr offen“)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                code: "password_reset.request_not_open"
+                message: "No open reset request for this account"
+
+  /password-reset/requests/{userId}/link:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      tags: [admin]
+      summary: Reset-Link erzeugen
+      description: |
+        Nur bei linkfähiger Anfrage (offen, letzte Anfrage höchstens 7 Tage her). Speichert
+        SHA-256(token) und Ablauf = jetzt + 6 h und überschreibt einen vorherigen Link (AC-09, AC-11).
+        Der Token im Klartext steht nur in dieser Antwort; die Admin-Übersicht baut daraus
+        `<origin>/reset-password#<token>` (ADR-0005).
+      operationId: createPasswordResetLink
+      responses:
+        "201":
+          description: Link erzeugt — nur dieses eine Mal im Klartext
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordResetLink" }
+              example:
+                token: "q3J9xV0bT1nZ8mWc4yHkR2pL7sDfA6uE5gOiN0tBvXw"
+                expiresAt: "2026-12-18T20:30:00Z"
+        "400": { $ref: "#/components/responses/InvalidUserId" }
+        "401": { $ref: "#/components/responses/NotAuthenticated" }
+        "403": { $ref: "#/components/responses/NotAdmin" }
+        "409":
+          description: |
+            Keine linkfähige Anfrage: nie gestellt, verworfen, erledigt, älter als 7 Tage oder nur noch
+            über einen gültigen Link offen, auch bei unbekannter Account-ID; kein Link erzeugt
+            (AC-10, Ablauf 2 „keine offene Anfrage“)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                code: "password_reset.request_not_linkable"
+                message: "A reset link requires a reset request within the last 7 days"
+
+  /password-reset/link/verify:
+    post:
+      tags: [public]
+      summary: Reset-Link prüfen
+      description: |
+        Prüft beim Öffnen der Seite, ob der Link gültig ist (Hash passt, Ablauf nach jetzt). Jeder
+        ungültige Link ergibt denselben Fehler ohne Grund (AC-15, Ablauf 3). POST statt GET, weil der
+        Token nur im Body reisen darf (ADR-0005).
+      operationId: verifyPasswordResetLink
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordResetLinkVerify" }
+            example:
+              token: "q3J9xV0bT1nZ8mWc4yHkR2pL7sDfA6uE5gOiN0tBvXw"
+      responses:
+        "204":
+          description: Link gültig — das Formular für das neue Passwort darf angezeigt werden
+        "400":
+          description: Body ohne `token`, `token` kein String oder unerlaubtes Zusatzfeld (ValidationPipe, forbidNonWhitelisted)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                code: "password_reset.validation_failed"
+                message: "Validation failed"
+                details:
+                  fields:
+                    - { field: "token", reason: "required" }
+        "410": { $ref: "#/components/responses/LinkInvalid" }
+
+  /password-reset/link/redeem:
+    post:
+      tags: [public]
+      summary: Neues Passwort über den Reset-Link setzen
+      description: |
+        Prüft zuerst Länge (8–72 Zeichen) und Wiederholung ohne Datenbankzugriff (AC-14, Ablauf 8),
+        dann ein bedingtes UPDATE: setzt das bcrypt-gehashte Passwort und leert Link und Anfrage, nur
+        wenn der Hash passt und der Link nicht abgelaufen ist (AC-13, AC-17, ADR-0004).
+      operationId: redeemPasswordResetLink
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordResetRedeem" }
+            example:
+              token: "q3J9xV0bT1nZ8mWc4yHkR2pL7sDfA6uE5gOiN0tBvXw"
+              newPassword: "<new-password>"
+              newPasswordRepeat: "<new-password>"
+      responses:
+        "200":
+          description: Passwort gesetzt, Link verbraucht, Anfrage erledigt (AC-13)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordResetRedeemed" }
+              example:
+                email: "user-7@example.test"
+        "400":
+          description: Passwort zu kurz, zu lang oder Wiederholung abweichend; nichts gespeichert, der Link bleibt gültig (AC-14, Ablauf 8)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                code: "password_reset.validation_failed"
+                message: "Validation failed"
+                details:
+                  fields:
+                    - { field: "newPassword", reason: "password_too_short" }
+                    - { field: "newPasswordRepeat", reason: "password_mismatch" }
+        "410": { $ref: "#/components/responses/LinkInvalid" }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UserId:
+      in: path
+      name: userId
+      required: true
+      description: Numerische Account-ID (`users.id`)
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    LinkInvalid:
+      description: |
+        Reset-Link ungültig oder abgelaufen — abgelaufen, benutzt, ersetzt, Anfrage verworfen,
+        unbekannt oder fehlerhaft; immer derselbe Code ohne Grund (AC-15, AC-17, Ablauf 3)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            code: "password_reset.link_invalid"
+            message: "Reset link is invalid or expired"
+    InvalidUserId:
+      description: Account-ID ist keine positive Ganzzahl
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            code: "password_reset.validation_failed"
+            message: "Validation failed"
+            details:
+              fields:
+                - { field: "userId", reason: "invalid" }
+    NotAuthenticated:
+      description: Nicht angemeldet — aus dem gemeinsamen AuthGuard (AC-08, Ablauf 6)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/NestHttpError" }
+          example: { statusCode: 401, message: "Not authorized" }
+    NotAdmin:
+      description: Angemeldet, aber ohne Admin-Rolle — aus dem gemeinsamen AdminGuard (AC-08, Ablauf 6)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/NestHttpError" }
+          example: { statusCode: 403, message: "Only admins can perform this action", error: "Forbidden" }
+
+  schemas:
+    Error:
+      description: Fehler-Envelope der Reset-Endpoints (owner-entschieden 2026-12-18)
+      type: object
+      required: [code, message]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          pattern: "^[a-z_]+\\.[a-z_]+$"
+          enum:
+            - password_reset.validation_failed
+            - password_reset.account_not_found
+            - password_reset.account_ambiguous
+            - password_reset.request_not_open
+            - password_reset.request_not_linkable
+            - password_reset.link_invalid
+        message:
+          type: string
+          description: Kurzer englischer Text für Logs; die UI zeigt Texte aus de.json/uk.json per `code`
+        details: { $ref: "#/components/schemas/ValidationDetails" }
+
+    ValidationDetails:
+      type: object
+      required: [fields]
+      additionalProperties: false
+      properties:
+        fields:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [field, reason]
+            additionalProperties: false
+            properties:
+              field: { type: string, examples: ["email", "newPassword", "newPasswordRepeat", "userId"] }
+              reason:
+                type: string
+                enum:
+                  - required
+                  - not_allowed
+                  - invalid
+                  - email_invalid
+                  - password_too_short
+                  - password_too_long
+                  - password_mismatch
+
+    NestHttpError:
+      description: Nests Standard-Body aus den gemeinsamen Guards (Repo-Konvention, nicht der Reset-Envelope)
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode: { type: integer }
+        message: { type: string }
+        error: { type: string }
+
+    PasswordResetContact:
+      type: object
+      required: [adminContact]
+      additionalProperties: false
+      properties:
+        adminContact:
+          type: [string, "null"]
+          description: Wert von `PASSWORD_RESET_ADMIN_CONTACT`; `null`, wenn leer oder nicht gesetzt
+
+    PasswordResetRequestCreate:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          description: Vergleich ohne Groß-/Kleinschreibung gegen `users.email`
+
+    PasswordResetRequest:
+      description: Eine offene Reset-Anfrage aus Sicht des Admins (AC-07)
+      type: object
+      required: [userId, username, email, lastRequestedAt, linkExpiresAt, linkable]
+      additionalProperties: false
+      properties:
+        userId: { type: integer, description: "`users.id`" }
+        username: { type: string, description: "`users.username`" }
+        email: { type: string, description: "`users.email` in gespeicherter Schreibweise" }
+        lastRequestedAt:
+          type: string
+          format: date-time
+          description: "`users.resetLastRequestedAt`; Sortierschlüssel, neueste zuerst"
+        linkExpiresAt:
+          type: [string, "null"]
+          format: date-time
+          description: |
+            `users.resetTokenExpiresAt`, nur wenn der Link noch gültig ist („Link erzeugt, gültig bis …“);
+            sonst `null`
+        linkable:
+          type: boolean
+          description: |
+            Abgeleitet: letzte Anfrage höchstens 7 Tage her. `false` → „kein neuer Link möglich, bis
+            erneut angefragt“ (AC-07, AC-10)
+
+    PasswordResetLink:
+      type: object
+      required: [token, expiresAt]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          description: 256 Bit aus `crypto.randomBytes`, base64url ohne Padding; gespeichert nur als SHA-256 (ADR-0002)
+          pattern: "^[A-Za-z0-9_-]{43}$"
+        expiresAt:
+          type: string
+          format: date-time
+          description: "`users.resetTokenExpiresAt` = Erzeugung + 6 h (AC-09)"
+
+    PasswordResetLinkVerify:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          description: |
+            Aus dem URL-Fragment. Bewusst ohne `pattern` im Vertrag der Eingabe: ein fehlerhafter Token
+            ergibt `password_reset.link_invalid`, nicht `validation_failed` (AC-15).
+
+    PasswordResetRedeem:
+      type: object
+      required: [token, newPassword, newPasswordRepeat]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          description: Wie bei `PasswordResetLinkVerify`
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+          description: Keine weiteren Regeln, das bisherige Passwort ist erlaubt (AC-14); gespeichert als bcrypt in `users.password`
+        newPasswordRepeat:
+          type: string
+          description: Muss `newPassword` gleichen, sonst `password_mismatch`
+
+    PasswordResetRedeemed:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          description: "`users.email` in gespeicherter Schreibweise, für die Erfolgsmeldung und den Login (AC-13, AC-16)"
