@@ -5,7 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { hash } from 'bcrypt';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
-import { DataSource } from 'typeorm';
+import { DataSource, ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import { AuthMiddleware } from '../src/user/middlewares/auth.middleware';
 import { UserModule } from '../src/user/user.module';
 
@@ -228,7 +228,7 @@ integration('Password reset (e2e, PostgreSQL)', () => {
   });
 
   describe('F-08 requestReset is one atomic conditional UPDATE', () => {
-    it('request after admin discard starts a new request: first = last, no 500', async () => {
+    it('sequential: request after admin discard starts a new request (first = last)', async () => {
       await http()
         .post('/password-reset/requests')
         .send({ email: 'teilnehmer@example.test' })
@@ -245,6 +245,42 @@ integration('Password reset (e2e, PostgreSQL)', () => {
       const cols = await resetColumns(2);
       expect(cols.resetFirstRequestedAt).not.toBeNull();
       expect(cols.resetLastRequestedAt).not.toBeNull();
+      expect(cols.resetFirstRequestedAt).toEqual(cols.resetLastRequestedAt);
+    });
+
+    it('interleaved: discard between account lookup and UPDATE -> 204, first = last, no CHECK violation', async () => {
+      await http()
+        .post('/password-reset/requests')
+        .send({ email: 'teilnehmer@example.test' })
+        .expect(204);
+      let interleaved = false;
+      const spy = jest
+        .spyOn(SelectQueryBuilder.prototype, 'getMany')
+        .mockImplementationOnce(async function (
+          this: SelectQueryBuilder<ObjectLiteral>,
+        ) {
+          const { entities } = await this.getRawAndEntities();
+          // The admin discards the open request right after requestReset has read the account.
+          await db.query(
+            `UPDATE users SET ${RESET_COLUMNS.split(', ')
+              .map((c) => `${c} = NULL`)
+              .join(', ')} WHERE id = 2`,
+          );
+          interleaved = true;
+          return entities;
+        });
+      try {
+        await http()
+          .post('/password-reset/requests')
+          .send({ email: 'teilnehmer@example.test' })
+          .expect(204);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(interleaved).toBe(true);
+
+      const cols = await resetColumns(2);
+      expect(cols.resetFirstRequestedAt).not.toBeNull();
       expect(cols.resetFirstRequestedAt).toEqual(cols.resetLastRequestedAt);
     });
 

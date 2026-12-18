@@ -37,7 +37,7 @@
 | T27 | Eigenes Icon für „Reset-Anfragen“ im Header, auch im mobilen Menü | ui | Richard Kolyadko | S | — | done | COMMIT |
 | T28 | Vertrag und Doku auf die Byte-Grenze (AC-14) und die Vorab-Prüfung in redeem nachziehen | docs | Richard Kolyadko | S | — | done | COMMIT |
 | T29 | 7-Tage-Grenze in requestReset gegen echte DB und im Unit-Test absichern | tests | Richard Kolyadko | S | — | done | COMMIT |
-| T30 | E2E-Interleave-Fall: Verwerfen zwischen Lesen und UPDATE in requestReset | tests | Richard Kolyadko | S | T29 | todo | — |
+| T30 | E2E-Interleave-Fall: Verwerfen zwischen Lesen und UPDATE in requestReset | tests | Richard Kolyadko | S | T29 | done | COMMIT |
 | T31 | Typfehler im Redeem-Body liefern genau einen Grund invalid | ports | Richard Kolyadko | S | — | todo | — |
 | T32 | p95-Werte der Latenz-Anleitung mit dem Migrations-Aufbau neu messen | tests | Richard Kolyadko | S | T31 | todo | — |
 | T33 | Passwort-Hinweistexte korrekt formulieren und Umlaute im Block passwordReset vereinheitlichen | ui | Richard Kolyadko | S | — | todo | — |

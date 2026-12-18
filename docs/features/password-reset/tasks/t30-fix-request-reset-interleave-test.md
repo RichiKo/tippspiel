@@ -9,8 +9,8 @@ files_hint: ["backend/test/password-reset.e2e-spec.ts"]
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-04"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T30 — E2E-Interleave-Fall: Verwerfen zwischen Lesen und UPDATE in requestReset
