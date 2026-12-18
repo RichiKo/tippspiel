@@ -9,8 +9,8 @@ files_hint: ["docs/features/password-reset/contracts/openapi.yaml", "docs/featur
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-01"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T28 — Vertrag und Doku auf die Byte-Grenze (AC-14) und die Vorab-Prüfung in redeem nachziehen

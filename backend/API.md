@@ -247,7 +247,7 @@ Passwort-Reset ohne E-Mail-Versand: Teilnehmer stellen eine Anfrage, der Admin e
 | `discardPasswordResetRequest` | **DELETE** `/password-reset/requests/:userId` | Admin | `204`, `400`, `401`, `403`, `409` (nicht offen) |
 | `createPasswordResetLink` | **POST** `/password-reset/requests/:userId/link` | Admin | `201` (`{ token, expiresAt }`, Token nur einmal im Klartext), `400`, `401`, `403`, `409` (nicht linkfähig) |
 | `verifyPasswordResetLink` | **POST** `/password-reset/link/verify` | öffentlich | `204`, `400`, `410` (Link ungültig) |
-| `redeemPasswordResetLink` | **POST** `/password-reset/link/redeem` | öffentlich | `200` (`{ email }`), `400` (Passwort 8-72 Zeichen, Wiederholung), `410` (Link ungültig) |
+| `redeemPasswordResetLink` | **POST** `/password-reset/link/redeem` | öffentlich | `200` (`{ email }`), `400` (Passwort 8 Zeichen bis 72 Bytes (UTF-8), Wiederholung), `410` (Link ungültig) |
 
 **Hinweise:**
 - Fehler-Body: `{ code, message, details? }` mit Codes wie `password_reset.account_not_found`, `password_reset.account_ambiguous`, `password_reset.request_not_open`, `password_reset.request_not_linkable`, `password_reset.validation_failed`.

@@ -239,8 +239,9 @@ paths:
       tags: [public]
       summary: Neues Passwort über den Reset-Link setzen
       description: |
-        Prüft zuerst Länge (8–72 Zeichen) und Wiederholung ohne Datenbankzugriff (AC-14, Ablauf 8),
-        dann ein bedingtes UPDATE: setzt das bcrypt-gehashte Passwort und leert Link und Anfrage, nur
+        Prüft zuerst Länge (8 Zeichen bis 72 Bytes (UTF-8)) und Wiederholung ohne Datenbankzugriff
+        (AC-14, Ablauf 8), dann vor dem bcrypt-Hashing günstig, ob der Link gültig ist (SHA-256 des Tokens,
+        Ablauf nach jetzt; sonst sofort `410` ohne bcrypt), dann ein bedingtes UPDATE: setzt das bcrypt-gehashte Passwort und leert Link und Anfrage, nur
         wenn der Hash passt und der Link nicht abgelaufen ist (AC-13, AC-17, ADR-0004).
       operationId: redeemPasswordResetLink
       security: []
@@ -462,7 +463,12 @@ components:
           type: string
           minLength: 8
           maxLength: 72
-          description: Keine weiteren Regeln, das bisherige Passwort ist erlaubt (AC-14); gespeichert als bcrypt in `users.password`
+          x-max-bytes: 72
+          description: |
+            8 Zeichen bis 72 Bytes (UTF-8): ohne Umlaute höchstens 72 Zeichen, mit Umlauten und anderen
+            Nicht-ASCII-Zeichen weniger. `maxLength` ist nur die Zeichen-Obergrenze; mehr als 72 Bytes
+            liefern `password_too_long`. Keine weiteren Regeln, das bisherige Passwort ist erlaubt (AC-14);
+            gespeichert als bcrypt in `users.password`
         newPasswordRepeat:
           type: string
           description: Muss `newPassword` gleichen, sonst `password_mismatch`

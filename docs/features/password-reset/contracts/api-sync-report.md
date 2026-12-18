@@ -57,7 +57,7 @@ US-06 / AC-16 nutzt den bestehenden Login unverändert (sad.md Ablauf 9); er geh
 | discardPasswordResetRequest.userId (path) | existing schema — `users.id` | high |
 | verifyPasswordResetLink.token | ADR-0002, ADR-0005; Abgleich gegen `users.resetTokenHash` | high |
 | redeemPasswordResetLink.token | wie oben | high |
-| redeemPasswordResetLink.newPassword | existing schema — `users.password` (bcrypt); 8–72 Zeichen aus AC-14 / sad.md §8 | high |
+| redeemPasswordResetLink.newPassword | existing schema — `users.password` (bcrypt); 8 Zeichen bis 72 Bytes (UTF-8) aus AC-14 / sad.md §8 | high |
 | redeemPasswordResetLink.newPasswordRepeat | spec AC-14, keine Spalte | medium |
 | redeemPasswordResetLink(200).email | existing schema — `users.email` (AC-13) | high |
 | Error.code / message / details | Fehler-Envelope, owner-entschieden 2026-12-18 | high |

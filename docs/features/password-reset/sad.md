@@ -231,7 +231,9 @@ sequenceDiagram
         Frontend-->>Teilnehmer: Formular für neues Passwort
         Teilnehmer->>Frontend: neues Passwort und Wiederholung
         Frontend->>Reset: Passwort setzen mit Token
-        Reset->>Reset: prüft Länge 8 bis 72 Zeichen und Wiederholung, hasht mit bcrypt
+        Reset->>Reset: prüft Länge 8 Zeichen bis 72 Bytes (UTF-8) und Wiederholung
+        Reset->>DB: prüft günstig, ob der Link noch gültig ist (SHA-256 des Tokens, Ablauf nach jetzt), sonst sofort Link ungültig ohne bcrypt
+        Reset->>Reset: hasht mit bcrypt
         Reset->>DB: bedingtes UPDATE setzt Passwort und leert Link und Anfrage, nur wenn Hash passt und Link nicht abgelaufen
         Note over Reset,DB: Anfrage gilt als erledigt, auch wenn ihre letzte Anfrage älter als 7 Tage ist (AC-13)
         alt eine Zeile geändert
@@ -330,12 +332,12 @@ sequenceDiagram
     participant S as <service>
     participant D as <data-store>
     Note over P,U: Vorbedingung: Teilnehmer ist im Formular eines gültigen Reset-Links (Ablauf 3)
-    P->>U: gibt Passwort mit weniger als 8 oder mehr als 72 Zeichen ein oder eine abweichende Wiederholung
+    P->>U: gibt Passwort mit weniger als 8 Zeichen oder mehr als 72 Bytes (UTF-8) ein oder eine abweichende Wiederholung
     alt Formular erkennt den Fehler
         U-->>P: konkreter Grund, zu kurz, zu lang oder Wiederholung stimmt nicht
     else Eingabe erreicht das Backend trotzdem
         U->>S: Passwort setzen mit Token
-        S->>S: prüft Länge 8 bis 72 Zeichen und Wiederholung vor jedem Datenbankzugriff
+        S->>S: prüft Länge 8 Zeichen bis 72 Bytes (UTF-8) und Wiederholung vor jedem Datenbankzugriff
         S-->>U: Eingabe ungültig mit konkretem Grund
         U-->>P: konkreter Grund, Formular bleibt offen
     end
@@ -427,7 +429,7 @@ Keine neue Infrastruktur: Das Feature läuft in den bestehenden Containern aus `
 |---|---|---|
 | Authentication | Globale `AuthMiddleware` liest `Authorization: Bearer` und setzt `req.user`; öffentlich ohne Anmeldung: Reset-Anfrage stellen, Admin-Kontaktadresse lesen, Reset-Link prüfen, neues Passwort setzen | `backend/src/user/middlewares/auth.middleware.ts:17-29` |
 | Authorization | Reset-Anfragen sehen, Reset-Link erzeugen, Anfrage verwerfen nur mit `@UseGuards(AuthGuard, AdminGuard)` (Rolle admin oder super_admin); jeder Admin darf für jeden Account mit linkfähiger Reset-Anfrage einen Link erzeugen (Spec §6.1, owner-accepted) | `backend/src/guards/admin.guard.ts:16`, `backend/src/user/user.controller.ts:51` |
-| Validation | `ValidationPipe` mit `whitelist`, `forbidNonWhitelisted`, `transform` am `PasswordResetController`; E-Mail per `@IsEmail`, neues Passwort 8 bis 72 Zeichen (`@MinLength(8)`, `@MaxLength(72)`), Wiederholung muss übereinstimmen; keine weiteren Regeln, das bisherige Passwort ist erlaubt (AC-04, AC-14) | `backend/src/notification/notification.controller.ts:23-31` |
+| Validation | `ValidationPipe` mit `whitelist`, `forbidNonWhitelisted`, `transform` am `PasswordResetController`; E-Mail per `@IsEmail`, neues Passwort 8 Zeichen bis 72 Bytes UTF-8 (`@MinLength(8)`, `@MaxPasswordBytes()`), Pflichtfelder per `@IsDefined()`/`@IsNotEmpty()`, Wiederholung muss übereinstimmen; keine weiteren Regeln, das bisherige Passwort ist erlaubt (AC-04, AC-14) | `backend/src/notification/notification.controller.ts:23-31` |
 | Error handling | Nest-`HttpException`-Subklassen mit kurzem englischem Text; jeder ungültige Reset-Link (abgelaufen, benutzt, ersetzt, verworfen, unbekannt) ergibt **denselben** Fehler ohne Grund (AC-15, AC-17) | `backend/src/tip/tip.service.ts:35-37`, hier |
 | Token-Transport | Token nur im URL-Fragment des Links und im JSON-Body der Requests, nie in Pfad oder Query; die Seite entfernt ihn nach dem Lesen aus der Adresszeile | [ADR-0005](adr/0005-token-in-url-fragment-and-request-body.md) |
 | Token-Speicherung | 256 Bit aus `crypto.randomBytes`, base64url im Link, in der DB nur `SHA-256(token)` mit UNIQUE-Index | [ADR-0002](adr/0002-random-token-stored-as-sha256-hash.md) |
@@ -508,7 +510,7 @@ Each top-3 goal from §1 expanded into a full scenario. Zielwerte unverändert a
 | Ein Admin kann sich für einen gleich- oder höherrangigen Account (z. B. super_admin) einen Reset-Link erzeugen, nachdem er die Anfrage selbst gestellt hat | Low | Vom Owner akzeptiert (Spec §6.1), alle Admins voll vertrauenswürdig; neu entscheiden, sobald ein weniger vertrauenswürdiger Admin hinzukommt | Richard Kolyadko |
 | Es gibt keine globale `ValidationPipe`; ein Controller ohne Pipe würde Zusatzfelder durchlassen (Ursache der Rollen-Lücke) | Low | Pipe mit `whitelist`/`forbidNonWhitelisted` am `PasswordResetController` (§8); E2E-Test mit unerlaubtem Zusatzfeld | Richard Kolyadko |
 | Der bcrypt-Hook der `UserEntity` speichert ein Passwort, das mit `$2b$` beginnt, ungehasht (Registrierung, `PUT /user`) | Low | Der Reset-Pfad hasht selbst mit bcrypt (§8) und ist nicht betroffen; Fix der anderen Pfade außerhalb dieses Features | Richard Kolyadko |
-| bcrypt verarbeitet nur 72 Byte; ein Passwort mit 72 Zeichen inklusive Umlauten oder anderen Mehrbyte-Zeichen ist länger und wird beim Hashen abgeschnitten (Spec AC-14 zählt Zeichen) | Low | Hinnehmen; bei Bedarf zusätzlich auf 72 Byte UTF-8 prüfen und die Meldung „zu lang“ wiederverwenden | Richard Kolyadko |
+| bcrypt verarbeitet nur 72 Byte; ein Passwort mit Mehrbyte-Zeichen über 72 Byte würde beim Hashen abgeschnitten | Low | Behoben (review-2026-12-18 F-10): Spec AC-14 zählt 72 Bytes (UTF-8), Backend (`@MaxPasswordBytes()`) und Frontend (`maxBytes(72)`) prüfen die Byte-Grenze und melden „zu lang“ | Richard Kolyadko |
 | Eine alte PWA-Version im Service-Worker-Cache kennt die neuen Routen und Texte nicht | Low | Cache-Busting-Version in `app.config.ts:25` mit dem Release hochzählen (§7) | Richard Kolyadko |
 | Die Roadmap-Zone für Schritt 2 nennt `backend/src/password-reset/` (neu); die Reset-Logik liegt jetzt in `backend/src/user/password-reset/` (§5) | Low | Roadmap-Zone bei `/sdd:tasks` anpassen; Parallelität mit Schritt 1 prüfen, weil beide `backend/src/user/` berühren | Richard Kolyadko |
 | Deadline und Aufwandsbudget sind nicht festgelegt (§2) | Low | Festlegen, sobald der Anlass bekannt ist (Spec §8) | Richard Kolyadko |

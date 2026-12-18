@@ -535,7 +535,7 @@
         "backend/src/docs/password-reset-docs.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t28-fix-contract-docs-byte-limit.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T29",

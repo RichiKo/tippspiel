@@ -24,6 +24,18 @@ describe('password-reset documentation (AC-02, T15)', () => {
     }
   });
 
+  it('AC-14 (G-01): contract and API.md state the 72-byte (UTF-8) limit and the pre-check before bcrypt', () => {
+    const api = read('backend/API.md');
+    expect(api).toMatch(/8 Zeichen bis 72 Bytes \(UTF-8\)/);
+    const contract = read(
+      'docs/features/password-reset/contracts/openapi.yaml',
+    );
+    expect(contract).toContain('x-max-bytes: 72');
+    expect(contract).toMatch(/8 Zeichen bis 72 Bytes \(UTF-8\)/);
+    expect(contract).not.toMatch(/8–72 Zeichen/);
+    expect(contract).toMatch(/vor dem bcrypt-Hashing/);
+  });
+
   it('ERD.md and erdiagram.mmd show the four reset columns', () => {
     for (const file of ['backend/ERD.md', 'erdiagram.mmd']) {
       const text = read(file);
