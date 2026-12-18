@@ -45,6 +45,6 @@
 | T35 | „Erneut laden“ auf der Admin-Seite als ui-button | ui | Richard Kolyadko | S | T34 | done | COMMIT |
 | T36 | Mobile Abstände für Admin-Seite und Auth-Panel, .auth-panel nur einmal definieren | ui | Richard Kolyadko | S | T35 | done | COMMIT |
 | T37 | Auth-Formularstile im Partial zusammenführen, register darauf umstellen | ui | Richard Kolyadko | S | T36 | done | COMMIT |
-| T38 | Zustandswechsel auf „Passwort setzen“ für Screenreader ansagen | ui | Richard Kolyadko | S | T37 | todo | — |
+| T38 | Zustandswechsel auf „Passwort setzen“ für Screenreader ansagen | ui | Richard Kolyadko | S | T37 | done | COMMIT |
 
 **Total:** 38 tasks (T16–T27: Fixes aus review-2026-12-18, T28–T38: Fixes aus review-2026-12-18-2), ~22 person-days (S ≈ 0,5 Tag, M ≈ 1 Tag).

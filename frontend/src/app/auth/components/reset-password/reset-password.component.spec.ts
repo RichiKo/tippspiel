@@ -294,6 +294,55 @@ describe('ResetPasswordComponent', () => {
     expect(form.rowGap).toBe('12px');
   });
 
+  describe('G-12: state changes are announced to screen readers', () => {
+    const heading = () => el().querySelector('h2')?.textContent ?? '';
+    const live = (role: 'status' | 'alert') =>
+      Array.from(el().querySelectorAll(`[role="${role}"]`))
+        .map((n) => n.textContent ?? '')
+        .join(' ');
+
+    it('checking: heading + role=status', async () => {
+      verifyLink.and.returnValue(new Subject<void>());
+      await create('#tok');
+      expect(heading()).toContain('passwordReset.reset.title');
+      expect(live('status')).toContain('passwordReset.reset.checking');
+    });
+
+    it('invalid link: heading + role=alert', async () => {
+      verifyLink.and.returnValue(throwError(() => err(410)));
+      await create('#tok');
+      expect(heading()).toContain('passwordReset.reset.title');
+      expect(live('alert')).toContain('passwordReset.errors.link_invalid');
+    });
+
+    it('verify error: heading + role=alert', async () => {
+      verifyLink.and.returnValue(throwError(() => err(500)));
+      await create('#tok');
+      expect(heading()).toContain('passwordReset.reset.title');
+      expect(live('alert')).toContain('passwordReset.errors.generic');
+    });
+
+    it('validation reasons after submit: role=alert', async () => {
+      await create('#tok');
+      fill('short', 'other');
+      submit();
+      expect(live('alert')).toContain('passwordReset.reasons.password_too_short');
+    });
+
+    it('success: heading + role=status', async () => {
+      await create('#tok');
+      fill('abcdefgh', 'abcdefgh');
+      submit();
+      expect(heading()).toContain('passwordReset.reset.title');
+      expect(live('status')).toContain('passwordReset.reset.success');
+    });
+
+    it('exactly one heading in the form state', async () => {
+      await create('#tok');
+      expect(el().querySelectorAll('h2').length).toBe(1);
+    });
+  });
+
   it('T22: content is wrapped in the shared auth page container and card', async () => {
     await create('#tok');
     const page = fixture.nativeElement.querySelector('.auth-page') as HTMLElement | null;

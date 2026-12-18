@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/auth/components/reset-password/reset-password.com
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-12"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T38 — Zustandswechsel auf „Passwort setzen“ für Screenreader ansagen

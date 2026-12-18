@@ -705,7 +705,7 @@
         "frontend/src/app/auth/components/reset-password/reset-password.component.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t38-fix-reset-password-a11y.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }
