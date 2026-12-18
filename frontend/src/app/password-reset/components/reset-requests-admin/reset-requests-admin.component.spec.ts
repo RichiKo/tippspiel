@@ -430,15 +430,17 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
     expect(q('link-panel')!.textContent).toContain('reset-password#tok123');
   });
 
-  describe('busy row (T24)', () => {
+  describe('busy (T24, G-08: all rows locked while an action runs)', () => {
     const rows = [req({}), req({ userId: 2, username: 'bob', email: 'b@x.de' })];
     const isDisabled = (id: string) => {
       const host = q(id)!;
       const btn = (host.querySelector('button') ?? host) as HTMLButtonElement;
       return btn.disabled || host.hasAttribute('disabled');
     };
+    const isLoading = (id: string) =>
+      q(id)!.querySelector('button')?.getAttribute('aria-busy') === 'true';
 
-    it('AC-11: double click on create link sends one request and locks only that row', async () => {
+    it('AC-11: double click on create link sends one request and locks all rows', async () => {
       const pending = new Subject<{ token: string; expiresAt: string }>();
       await setup(rows, { createLink: pending });
       await click('create-link-1');
@@ -446,8 +448,38 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
       expect(createLink).toHaveBeenCalledTimes(1);
       expect(isDisabled('create-link-1')).toBeTrue();
       expect(isDisabled('discard-1')).toBeTrue();
-      expect(isDisabled('create-link-2')).toBeFalse();
-      expect(isDisabled('discard-2')).toBeFalse();
+      expect(isDisabled('create-link-2')).toBeTrue();
+      expect(isDisabled('discard-2')).toBeTrue();
+    });
+
+    it('G-08: only the clicked button shows the loading state', async () => {
+      const pending = new Subject<{ token: string; expiresAt: string }>();
+      await setup(rows, { createLink: pending });
+      await click('create-link-1');
+      expect(isLoading('create-link-1')).toBeTrue();
+      expect(isLoading('discard-1')).toBeFalse();
+      expect(isLoading('create-link-2')).toBeFalse();
+    });
+
+    it('G-08: the discard dialog does not open while another action runs', async () => {
+      const pending = new Subject<{ token: string; expiresAt: string }>();
+      await setup(rows, { createLink: pending });
+      await click('create-link-1');
+      const cmp = fixture.componentInstance;
+      cmp.askDiscard(rows[1]);
+      await settle();
+      expect(cmp.discardTarget()).toBeNull();
+      expect(discard).not.toHaveBeenCalled();
+    });
+
+    it('G-08: a click on another row while busy sends no request', async () => {
+      const pending = new Subject<{ token: string; expiresAt: string }>();
+      await setup(rows, { createLink: pending });
+      await click('create-link-1');
+      fixture.componentInstance.createLink(2);
+      await settle();
+      expect(createLink).toHaveBeenCalledTimes(1);
+      expect(isDisabled('create-link-2')).toBeTrue();
     });
 
     it('AC-11: double confirm of discard sends one request', async () => {
@@ -462,7 +494,8 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
       expect(discard).toHaveBeenCalledTimes(1);
       expect(isDisabled('create-link-1')).toBeTrue();
       expect(isDisabled('discard-1')).toBeTrue();
-      expect(isDisabled('discard-2')).toBeFalse();
+      expect(isDisabled('discard-2')).toBeTrue();
+      expect(isLoading('discard-1')).toBeTrue();
     });
 
     it('re-enables the row after a successful create', async () => {
@@ -474,6 +507,8 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
       await settle();
       expect(isDisabled('create-link-1')).toBeFalse();
       expect(isDisabled('discard-1')).toBeFalse();
+      expect(isDisabled('create-link-2')).toBeFalse();
+      expect(isDisabled('discard-2')).toBeFalse();
     });
 
     it('re-enables the row after a failed create', async () => {

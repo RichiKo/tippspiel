@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
@@ -45,7 +45,9 @@ export class ResetRequestsAdminComponent implements OnInit {
   } | null>(null);
   readonly copyState = signal<'idle' | 'copied' | 'failed'>('idle');
   readonly actionMessageKey = signal<string | null>(null);
-  readonly busyUserId = signal<number | null>(null);
+  /** The one admin action in flight; while set, every row's actions are locked (AC-11, G-08). */
+  readonly busy = signal<{ userId: number; action: 'link' | 'discard' } | null>(null);
+  readonly anyBusy = computed(() => this.busy() !== null);
   readonly discardTarget = signal<PasswordResetRequest | null>(null);
 
   ngOnInit(): void {
@@ -70,13 +72,13 @@ export class ResetRequestsAdminComponent implements OnInit {
   }
 
   createLink(userId: number): void {
-    if (this.busyUserId() !== null) return;
-    this.busyUserId.set(userId);
+    if (this.anyBusy()) return;
+    this.busy.set({ userId, action: 'link' });
     this.actionMessageKey.set(null);
     this.copyState.set('idle');
     this.service
       .createLink(userId)
-      .pipe(finalize(() => this.busyUserId.set(null)))
+      .pipe(finalize(() => this.busy.set(null)))
       .subscribe({
       next: (res) => {
         this.generated.set({
@@ -110,6 +112,7 @@ export class ResetRequestsAdminComponent implements OnInit {
   }
 
   askDiscard(request: PasswordResetRequest): void {
+    if (this.anyBusy()) return;
     this.discardTarget.set(request);
   }
 
@@ -120,12 +123,12 @@ export class ResetRequestsAdminComponent implements OnInit {
   confirmDiscard(): void {
     const target = this.discardTarget();
     this.discardTarget.set(null);
-    if (!target || this.busyUserId() !== null) return;
-    this.busyUserId.set(target.userId);
+    if (!target || this.anyBusy()) return;
+    this.busy.set({ userId: target.userId, action: 'discard' });
     this.actionMessageKey.set(null);
     this.service
       .discard(target.userId)
-      .pipe(finalize(() => this.busyUserId.set(null)))
+      .pipe(finalize(() => this.busy.set(null)))
       .subscribe({
       next: () => {
         if (this.generated()?.userId === target.userId) this.closeLink();

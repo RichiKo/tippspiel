@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/password-reset/components/reset-requests-admin/re
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-08"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T34 — Während einer Admin-Aktion alle Aktionen sperren statt Klicks still zu verwerfen
