@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/password-reset/components/reset-requests-admin/"]
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 52 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T12 — Admin-Übersicht der offenen Reset-Anfragen als Liste bauen

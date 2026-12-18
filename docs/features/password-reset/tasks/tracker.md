@@ -19,7 +19,7 @@
 | T9 | Frontend-Client, Typen und alle i18n-Texte für den Passwort-Reset anlegen | ui | Richard Kolyadko | M | — | done | COMMIT |
 | T10 | Formular „Passwort vergessen?“ als standalone Komponente bauen | ui | Richard Kolyadko | M | T9 | done | COMMIT |
 | T11 | Seite hinter dem Reset-Link zum Setzen des neuen Passworts bauen | ui | Richard Kolyadko | M | T9 | done | COMMIT |
-| T12 | Admin-Übersicht der offenen Reset-Anfragen als Liste bauen | ui | Richard Kolyadko | M | T9 | todo | — |
+| T12 | Admin-Übersicht der offenen Reset-Anfragen als Liste bauen | ui | Richard Kolyadko | M | T9 | done | COMMIT |
 | T13 | Reset-Link erzeugen mit Kopierfunktion und Anfrage verwerfen in der Admin-Übersicht | ui | Richard Kolyadko | M | T12 | todo | — |
 | T14 | Routen, Link „Passwort vergessen?“ im Login und Admin-Einstieg im Header verdrahten | wiring | Richard Kolyadko | S | T10, T11, T13 | todo | — |
 | T15 | API-, ERD- und Deployment-Doku für den Passwort-Reset nachziehen | docs | Richard Kolyadko | S | T6 | todo | — |

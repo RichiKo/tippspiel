@@ -1,0 +1,51 @@
+<ui-page-header [title]="'passwordReset.admin.title' | translate" />
+
+@if (loading()) {
+  <p>{{ 'dashboard.states.loading' | translate }}</p>
+} @else if (errorKey()) {
+  <div class="notice" role="alert">
+    <p>{{ errorKey()! | translate }}</p>
+    @if (errorKey() === 'passwordReset.admin.loginRequired') {
+      <a routerLink="/" fragment="login">{{ 'passwordReset.forgot.backToLogin' | translate }}</a>
+    } @else if (errorKey() === 'passwordReset.errors.generic') {
+      <button type="button" (click)="reload()">
+        {{ 'dashboard.states.retry' | translate }}
+      </button>
+    }
+  </div>
+} @else if (requests().length === 0) {
+  <p>{{ 'passwordReset.admin.empty' | translate }}</p>
+} @else {
+  <table class="requests">
+    <thead>
+      <tr>
+        <th>{{ 'passwordReset.admin.username' | translate }}</th>
+        <th>{{ 'passwordReset.admin.email' | translate }}</th>
+        <th>{{ 'passwordReset.admin.lastRequestedAt' | translate }}</th>
+        <th>{{ 'passwordReset.admin.link' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of requests(); track r.userId) {
+        <tr>
+          <td>{{ r.username }}</td>
+          <td>{{ r.email }}</td>
+          <td>{{ r.lastRequestedAt | date: 'short' }}</td>
+          <td>
+            @if (r.linkExpiresAt) {
+              <ui-badge tone="info">{{
+                'passwordReset.admin.linkValidUntil'
+                  | translate: { expiresAt: (r.linkExpiresAt | date: 'short') }
+              }}</ui-badge>
+            }
+            @if (!r.linkable) {
+              <ui-badge tone="warning">{{
+                'passwordReset.admin.notLinkable' | translate
+              }}</ui-badge>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
