@@ -3,8 +3,9 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { Clipboard } from '@angular/cdk/clipboard';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
+import { PersistingService } from '../../../auth/services/persisisting.service';
 import { PasswordResetService } from '../../services/password-reset.service';
 import { PasswordResetRequest } from '../../types/password-reset.types';
 import { ConfirmationDialogComponent } from '../../../shared/components/confirmation-dialog/confirmation-dialog.component';
@@ -17,7 +18,6 @@ import { UiPageHeaderComponent } from '../../../ui-lib/components/page-header/ui
   selector: 'app-reset-requests-admin',
   imports: [
     DatePipe,
-    RouterLink,
     TranslateModule,
     ConfirmationDialogComponent,
     UiBadgeComponent,
@@ -31,6 +31,8 @@ import { UiPageHeaderComponent } from '../../../ui-lib/components/page-header/ui
 export class ResetRequestsAdminComponent implements OnInit {
   private readonly service = inject(PasswordResetService);
   private readonly clipboard = inject(Clipboard);
+  private readonly persisting = inject(PersistingService);
+  private readonly router = inject(Router);
 
   readonly requests = signal<PasswordResetRequest[]>([]);
   readonly loading = signal(false);
@@ -59,6 +61,7 @@ export class ResetRequestsAdminComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err: unknown) => {
+        this.logoutOnUnauthorized(err);
         this.requests.set([]);
         this.errorKey.set(this.toErrorKey(err));
         this.loading.set(false);
@@ -145,7 +148,14 @@ export class ResetRequestsAdminComponent implements OnInit {
     return code.replace(/^password_reset\./, '');
   }
 
+  private logoutOnUnauthorized(err: unknown): void {
+    if (!(err instanceof HttpErrorResponse) || err.status !== 401) return;
+    this.persisting.clear();
+    void this.router.navigate(['/']);
+  }
+
   private showActionError(err: unknown): void {
+    this.logoutOnUnauthorized(err);
     this.actionMessageKey.set(this.toErrorKey(err));
   }
 

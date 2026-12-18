@@ -29,9 +29,7 @@
 } @else if (errorKey()) {
   <div class="notice" role="alert">
     <p>{{ errorKey()! | translate }}</p>
-    @if (errorKey() === 'passwordReset.admin.loginRequired') {
-      <a routerLink="/" fragment="login">{{ 'passwordReset.forgot.backToLogin' | translate }}</a>
-    } @else if (errorKey() === 'passwordReset.errors.generic') {
+    @if (errorKey() === 'passwordReset.errors.generic') {
       <button type="button" (click)="reload()">
         {{ 'dashboard.states.retry' | translate }}
       </button>

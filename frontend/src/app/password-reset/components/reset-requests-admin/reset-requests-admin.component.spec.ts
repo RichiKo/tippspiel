@@ -1,11 +1,12 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { ResetRequestsAdminComponent } from './reset-requests-admin.component';
+import { PersistingService } from '../../../auth/services/persisisting.service';
 import { PasswordResetService } from '../../services/password-reset.service';
 import { PasswordResetRequest } from '../../types/password-reset.types';
 
@@ -37,8 +38,11 @@ function req(over: Partial<PasswordResetRequest>): PasswordResetRequest {
 describe('ResetRequestsAdminComponent', () => {
   let fixture: ComponentFixture<ResetRequestsAdminComponent>;
   let listRequests: jasmine.Spy;
+  let clear: jasmine.Spy;
+  let navigate: jasmine.Spy;
 
   async function setup(result: unknown): Promise<HTMLElement> {
+    clear = jasmine.createSpy('clear');
     listRequests = jasmine
       .createSpy('listRequests')
       .and.returnValue(result);
@@ -48,8 +52,10 @@ describe('ResetRequestsAdminComponent', () => {
         provideNoopAnimations(),
         provideRouter([]),
         { provide: PasswordResetService, useValue: { listRequests } },
+        { provide: PersistingService, useValue: { clear } },
       ],
     }).compileComponents();
+    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const ts = TestBed.inject(TranslateService);
     ts.setTranslation('de', T);
     ts.use('de');
@@ -112,10 +118,11 @@ describe('ResetRequestsAdminComponent', () => {
     expect(el.querySelector('table')).toBeNull();
   });
 
-  it('AC-08: 401 shows login hint with login link, no requests', async () => {
+  it('AC-08: 401 on load clears the session and navigates to /, no requests', async () => {
     const el = await setup(httpError(401));
-    expect(el.textContent).toContain('Bitte melde dich an.');
-    expect(el.querySelector('a[href*="login"]')).not.toBeNull();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(el.querySelector('a[href*="login"]')).toBeNull();
     expect(el.querySelector('table')).toBeNull();
     expect(el.textContent).not.toContain('Keine offenen Anfragen.');
   });
@@ -123,6 +130,7 @@ describe('ResetRequestsAdminComponent', () => {
   it('AC-08: 403 shows forbidden hint, no requests', async () => {
     const el = await setup(httpError(403));
     expect(el.textContent).toContain('Dir fehlt die Berechtigung');
+    expect(clear).not.toHaveBeenCalled();
     expect(el.querySelector('table')).toBeNull();
     expect(el.textContent).not.toContain('Keine offenen Anfragen.');
   });
@@ -146,6 +154,8 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
   let createLink: jasmine.Spy;
   let discard: jasmine.Spy;
   let copy: jasmine.Spy;
+  let clear: jasmine.Spy;
+  let navigate: jasmine.Spy;
 
   const TT = {
     passwordReset: {
@@ -179,6 +189,7 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
     discard = jasmine
       .createSpy('discard')
       .and.returnValue(opts.discard ?? of(undefined));
+    clear = jasmine.createSpy('clear');
     copy = jasmine.createSpy('copy').and.returnValue(opts.copyOk ?? true);
     await TestBed.configureTestingModule({
       imports: [ResetRequestsAdminComponent, TranslateModule.forRoot()],
@@ -190,8 +201,10 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
           useValue: { listRequests, createLink, discard },
         },
         { provide: Clipboard, useValue: { copy } },
+        { provide: PersistingService, useValue: { clear } },
       ],
     }).compileComponents();
+    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const ts = TestBed.inject(TranslateService);
     ts.setTranslation('de', TT);
     ts.use('de');
@@ -303,6 +316,39 @@ describe('ResetRequestsAdminComponent actions (T13)', () => {
     await click('create-link-1');
     expect(el.textContent).toContain('Dir fehlt die Berechtigung');
     expect(q('link-panel')).toBeNull();
+  });
+
+  it('AC-08: 401 on create link clears the session and navigates to /', async () => {
+    await setup([req({})], {
+      createLink: throwError(() => new HttpErrorResponse({ status: 401 })),
+    });
+    await click('create-link-1');
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(q('link-panel')).toBeNull();
+  });
+
+  it('AC-08: 401 on discard clears the session and navigates to /', async () => {
+    await setup([req({})], {
+      discard: throwError(() => new HttpErrorResponse({ status: 401 })),
+    });
+    await click('discard-1');
+    const confirmBtn = el.querySelector<HTMLElement>(
+      'app-confirmation-dialog .cd-actions ui-button[variant="danger"]',
+    )!;
+    (confirmBtn.querySelector('button') ?? confirmBtn).click();
+    await settle();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('AC-08: 403 on create does not log out', async () => {
+    await setup([req({})], {
+      createLink: throwError(() => new HttpErrorResponse({ status: 403 })),
+    });
+    await click('create-link-1');
+    expect(clear).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('AC-12: discard asks for confirmation, confirm removes the row', async () => {

@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/password-reset/components/reset-requests-admin/"]
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-14"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T25 — Admin-Übersicht meldet bei 401 ab und führt zum Login statt im Kreis
