@@ -146,7 +146,7 @@
         "backend/test/password-reset.e2e-spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t07-tests-backend-e2e.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T8",

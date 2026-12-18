@@ -9,8 +9,8 @@ files_hint: ["backend/test/password-reset.e2e-spec.ts"]
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 65 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T7 — Backend-E2E-Tests für Berechtigung, Login nach Reset, paralleles Einlösen und Datenschutz schreiben
