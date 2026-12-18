@@ -23,5 +23,17 @@
 | T13 | Reset-Link erzeugen mit Kopierfunktion und Anfrage verwerfen in der Admin-Übersicht | ui | Richard Kolyadko | M | T12 | done | COMMIT |
 | T14 | Routen, Link „Passwort vergessen?“ im Login und Admin-Einstieg im Header verdrahten | wiring | Richard Kolyadko | S | T10, T11, T13 | done | COMMIT |
 | T15 | API-, ERD- und Deployment-Doku für den Passwort-Reset nachziehen | docs | Richard Kolyadko | S | T6 | done | COMMIT |
+| T16 | requestReset als ein bedingtes UPDATE ohne vorheriges Lesen umbauen | app | Richard Kolyadko | S | — | todo | — |
+| T17 | redeem prüft den Token günstig vor dem bcrypt-Hashing | app | Richard Kolyadko | S | T16 | todo | — |
+| T18 | Pflichtfelder und Byte-Grenze im Redeem-DTO prüfen | ports | Richard Kolyadko | S | — | todo | — |
+| T19 | UNIQUE-Index auf resetTokenHash in der UserEntity abbilden und Latenz-Anleitung auf Migrationen umstellen | migration | Richard Kolyadko | S | — | todo | — |
+| T20 | Formular „Passwort vergessen?“: Link zur Registrierung und Admin-Kontakt in beiden Zuständen | ui | Richard Kolyadko | M | — | todo | — |
+| T21 | Seite „Passwort setzen“: eigener Fehlerzustand mit „Erneut versuchen“ bei Netzwerk- und Serverfehlern | ui | Richard Kolyadko | S | — | todo | — |
+| T22 | Seitenlayout für „Passwort vergessen?“ und „Passwort setzen“ im Stil der Auth-Seiten, Stile zusammenführen | ui | Richard Kolyadko | S | T20, T21 | todo | — |
+| T23 | Passwortgrenzen in den Fehlermeldungen nennen und als Hinweis am Passwortfeld zeigen | ui | Richard Kolyadko | S | T18, T22 | todo | — |
+| T24 | Admin-Aktionen „Link erzeugen“ und „Verwerfen“ während des Requests sperren | ui | Richard Kolyadko | S | — | todo | — |
+| T25 | Admin-Übersicht meldet bei 401 ab und führt zum Login statt im Kreis | ui | Richard Kolyadko | S | T24 | todo | — |
+| T26 | Admin-Übersicht ans Seitenmuster anpassen, Tabelle mobil scrollbar | ui | Richard Kolyadko | S | T25 | todo | — |
+| T27 | Eigenes Icon für „Reset-Anfragen“ im Header, auch im mobilen Menü | ui | Richard Kolyadko | S | — | todo | — |
 
-**Total:** 15 tasks, ~12.5 person-days (S ≈ 0,5 Tag, M ≈ 1 Tag).
+**Total:** 27 tasks (T16–T27: Fixes aus review-2026-12-18), ~19 person-days (S ≈ 0,5 Tag, M ≈ 1 Tag).

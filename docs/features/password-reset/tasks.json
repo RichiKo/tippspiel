@@ -305,6 +305,217 @@
       ],
       "file": "docs/features/password-reset/tasks/t15-docs-api-erd-deployment.md",
       "status": "done"
+    },
+    {
+      "id": "T16",
+      "title": "requestReset als ein bedingtes UPDATE ohne vorheriges Lesen umbauen",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-06"
+      ],
+      "dod": "requestReset schreibt resetFirstRequestedAt und resetLastRequestedAt in einem einzigen UPDATE per id (resetFirstRequestedAt per CASE WHEN <offen-Prädikat> THEN \"resetFirstRequestedAt\" ELSE :now END); ein paralleles discard/redeem führt nicht mehr zu first = NULL, last = now bzw. 500.",
+      "files_hint": [
+        "backend/src/user/password-reset/password-reset.service.ts",
+        "backend/src/user/password-reset/password-reset.service.spec.ts",
+        "backend/test/password-reset.e2e-spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t16-fix-request-reset-atomic.md",
+      "status": "todo"
+    },
+    {
+      "id": "T17",
+      "title": "redeem prüft den Token günstig vor dem bcrypt-Hashing",
+      "layer": "app",
+      "deps": [
+        "T16"
+      ],
+      "acs": [
+        "AC-15",
+        "AC-17"
+      ],
+      "dod": "redeem führt vor dem bcrypt-Hash dieselbe günstige Gültigkeitsprüfung wie verify aus (Hash + resetLinkExpiresAt > now); bei Fehlschlag sofort LinkInvalid (410) ohne bcrypt-Aufruf. Das bedingte UPDATE bleibt die maßgebliche atomare Prüfung (ADR-0004).",
+      "files_hint": [
+        "backend/src/user/password-reset/password-reset.service.ts",
+        "backend/src/user/password-reset/password-reset.service.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t17-fix-redeem-precheck.md",
+      "status": "todo"
+    },
+    {
+      "id": "T18",
+      "title": "Pflichtfelder und Byte-Grenze im Redeem-DTO prüfen",
+      "layer": "ports",
+      "deps": [],
+      "acs": [
+        "AC-14"
+      ],
+      "dod": "Fehlende Passwortfelder liefern den Grund required (nicht password_too_short/too_long/invalid gleichzeitig); ein Passwort mit mehr als 72 Bytes UTF-8 (z. B. 37 × „ä“) liefert password_too_long; 72 ASCII-Zeichen bleiben erlaubt. Controller-Tests decken beide Fälle ab.",
+      "files_hint": [
+        "backend/src/user/password-reset/dto/redeem-password-reset-link.dto.ts",
+        "backend/src/user/password-reset/dto/matches-field.validator.ts",
+        "backend/src/user/password-reset/password-reset.controller.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t18-fix-redeem-dto-validation.md",
+      "status": "todo"
+    },
+    {
+      "id": "T19",
+      "title": "UNIQUE-Index auf resetTokenHash in der UserEntity abbilden und Latenz-Anleitung auf Migrationen umstellen",
+      "layer": "migration",
+      "deps": [],
+      "acs": [],
+      "dod": "resetTokenHash trägt @Index(\"IDX_users_reset_token_hash\", { unique: true }) passend zur Migration 1794000000000-AddPasswordResetToUsers; die Anleitung im Latenz-Test baut das Schema über die Migrationen (Script `npm run db:generate`, das trotz des Namens migration:run ausführt — ein Script `db:run` gibt es nicht) statt über TYPEORM_SYNCHRONIZE.",
+      "files_hint": [
+        "backend/src/user/user.entity.ts",
+        "backend/src/user/user.service.spec.ts",
+        "backend/test/password-reset.latency.e2e-spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t19-fix-entity-token-index.md",
+      "status": "todo"
+    },
+    {
+      "id": "T20",
+      "title": "Formular „Passwort vergessen?“: Link zur Registrierung und Admin-Kontakt in beiden Zuständen",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03"
+      ],
+      "dod": "„Neu registrieren“ öffnet die Registrierung (z. B. routerLink=\"/\" mit queryParams mode=register, ausgewertet in AuthLandingComponent → RegisterComponent sichtbar); Admin-Kontakt und Messenger-Hinweis stehen im Ausgangs- und im Bestätigungszustand, die Beschriftung „Admin-Kontakt: …“ ist sichtbarer Text statt nur aria-label. Komponententests prüfen beides.",
+      "files_hint": [
+        "frontend/src/app/auth/components/forgot-password/",
+        "frontend/src/app/auth/components/auth-landing.component.ts",
+        "frontend/src/app/auth/components/auth-landing.component.html",
+        "frontend/src/app/auth/components/auth-landing.component.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t20-fix-forgot-password-links-contact.md",
+      "status": "todo"
+    },
+    {
+      "id": "T21",
+      "title": "Seite „Passwort setzen“: eigener Fehlerzustand mit „Erneut versuchen“ bei Netzwerk- und Serverfehlern",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-15"
+      ],
+      "dod": "verifyLink bildet nur 400/410 auf \"invalid\" ab; Status 0 und 5xx führen in einen Zustand \"error\" mit passwordReset.errors.generic und einer Schaltfläche „Erneut versuchen“, die mit dem im Speicher gehaltenen Token erneut prüft. Specs für 500 und 0.",
+      "files_hint": [
+        "frontend/src/app/auth/components/reset-password/reset-password.component.ts",
+        "frontend/src/app/auth/components/reset-password/reset-password.component.html",
+        "frontend/src/app/auth/components/reset-password/reset-password.component.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t21-fix-reset-password-error-state.md",
+      "status": "todo"
+    },
+    {
+      "id": "T22",
+      "title": "Seitenlayout für „Passwort vergessen?“ und „Passwort setzen“ im Stil der Auth-Seiten, Stile zusammenführen",
+      "layer": "ui",
+      "deps": [
+        "T20",
+        "T21"
+      ],
+      "acs": [],
+      "dod": "Beide Seiten haben einen Container im Stil von .auth-panel bzw. ui-card mit max-width und margin: 0 auto; .auth-submit und .auth-error sind nur noch an einer Stelle definiert (gemeinsames Partial oder bestehende globale Auth-Stile) statt dreifach. Bestehende Komponententests bleiben grün; ein Test prüft den Container.",
+      "files_hint": [
+        "frontend/src/app/auth/components/forgot-password/forgot-password.component.scss",
+        "frontend/src/app/auth/components/forgot-password/forgot-password.component.html",
+        "frontend/src/app/auth/components/reset-password/reset-password.component.scss",
+        "frontend/src/app/auth/components/reset-password/reset-password.component.html",
+        "frontend/src/app/auth/components/auth-landing.component.scss",
+        "frontend/src/app/auth/components/login/login.component.scss"
+      ],
+      "file": "docs/features/password-reset/tasks/t22-fix-public-auth-page-layout.md",
+      "status": "todo"
+    },
+    {
+      "id": "T23",
+      "title": "Passwortgrenzen in den Fehlermeldungen nennen und als Hinweis am Passwortfeld zeigen",
+      "layer": "ui",
+      "deps": [
+        "T18",
+        "T22"
+      ],
+      "acs": [
+        "AC-14"
+      ],
+      "dod": "passwordReset.reasons.password_too_short nennt 8 Zeichen, password_too_long nennt 72 Bytes (bzw. „72 Zeichen, mit Umlauten weniger“) — in de und uk; das Passwortfeld zeigt die Regel vorab als mat-hint. Clientseitige Validierung prüft dieselbe Byte-Grenze wie das Backend (T18).",
+      "files_hint": [
+        "frontend/src/assets/i18n/de.json",
+        "frontend/src/assets/i18n/uk.json",
+        "frontend/src/app/auth/components/reset-password/reset-password.component.html",
+        "frontend/src/app/auth/components/reset-password/reset-password.component.spec.ts",
+        "frontend/src/app/password-reset/services/password-reset-i18n.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t23-fix-password-limit-texts.md",
+      "status": "todo"
+    },
+    {
+      "id": "T24",
+      "title": "Admin-Aktionen „Link erzeugen“ und „Verwerfen“ während des Requests sperren",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-11"
+      ],
+      "dod": "Ein Signal busyUserId sperrt beide Schaltflächen des betroffenen Accounts per [disabled], createLink und confirmDiscard kehren früh zurück, solange ein Request läuft. Spec: Doppelklick auf „Link erzeugen“ → genau ein POST.",
+      "files_hint": [
+        "frontend/src/app/password-reset/components/reset-requests-admin/"
+      ],
+      "file": "docs/features/password-reset/tasks/t24-fix-admin-actions-busy.md",
+      "status": "todo"
+    },
+    {
+      "id": "T25",
+      "title": "Admin-Übersicht meldet bei 401 ab und führt zum Login statt im Kreis",
+      "layer": "ui",
+      "deps": [
+        "T24"
+      ],
+      "acs": [
+        "AC-08"
+      ],
+      "dod": "Bei 401 meldet die Komponente über den bestehenden Logout-Pfad ab (PersistingService bzw. dieselbe Logik wie im Header) und navigiert dann auf /, sodass der AuthGuard nicht mehr auf /dashboard umleitet. 403 zeigt weiter „Dir fehlt die Berechtigung“. Spec für 401.",
+      "files_hint": [
+        "frontend/src/app/password-reset/components/reset-requests-admin/"
+      ],
+      "file": "docs/features/password-reset/tasks/t25-fix-admin-401-logout.md",
+      "status": "todo"
+    },
+    {
+      "id": "T26",
+      "title": "Admin-Übersicht ans Seitenmuster anpassen, Tabelle mobil scrollbar",
+      "layer": "ui",
+      "deps": [
+        "T25"
+      ],
+      "acs": [],
+      "dod": "Wrapper <section class=\"reset-requests-view\"> mit max-width und padding: var(--ts-space-6), Inhalt in ui-card wie ranking/bonus-overview, Tabelle in einem Container mit overflow-x: auto, Abstände über --ts-space-*. Bestehende Specs grün, ein Test prüft Wrapper und Scroll-Container.",
+      "files_hint": [
+        "frontend/src/app/password-reset/components/reset-requests-admin/"
+      ],
+      "file": "docs/features/password-reset/tasks/t26-fix-admin-page-layout.md",
+      "status": "todo"
+    },
+    {
+      "id": "T27",
+      "title": "Eigenes Icon für „Reset-Anfragen“ im Header, auch im mobilen Menü",
+      "layer": "ui",
+      "deps": [],
+      "acs": [],
+      "dod": "Der Eintrag „Reset-Anfragen“ nutzt ein eigenes Icon aus UI_ICONS (z. B. shield) bzw. Lucide KeyRound, nicht icons.settings, auf dem Desktop und im mobilen Menü. Spec prüft, dass beide Einträge nicht dasselbe Icon tragen.",
+      "files_hint": [
+        "frontend/src/app/shared/components/header/header.component.html",
+        "frontend/src/app/shared/components/header/header.component.ts",
+        "frontend/src/app/shared/components/header/header.component.spec.ts"
+      ],
+      "file": "docs/features/password-reset/tasks/t27-fix-header-reset-icon.md",
+      "status": "todo"
     }
   ]
 }
