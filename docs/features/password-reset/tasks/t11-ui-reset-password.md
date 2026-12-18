@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/auth/components/reset-password/"]
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 74 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T11 — Seite hinter dem Reset-Link zum Setzen des neuen Passworts bauen

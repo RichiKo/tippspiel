@@ -225,7 +225,7 @@
         "frontend/src/app/auth/components/reset-password/"
       ],
       "file": "docs/features/password-reset/tasks/t11-ui-reset-password.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T12",
