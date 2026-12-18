@@ -115,4 +115,27 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="reset-requests-link"]')).toBeNull();
     persistingServiceMock.currentUser.update((u) => ({ ...u, role: 'admin' }));
   });
+
+  it('uses a different icon for reset-requests than for settings (desktop)', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const resetSvg = root.querySelector('[data-testid="reset-requests-link"] svg');
+    const settingsSvg = root.querySelector('button.settings-btn:not([data-testid]) svg');
+    expect(resetSvg).not.toBeNull();
+    expect(settingsSvg).not.toBeNull();
+    expect(resetSvg!.innerHTML).not.toBe(settingsSvg!.innerHTML);
+  });
+
+  it('renders a distinct icon for reset-requests in the mobile menu', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    (root.querySelector('.mobile-menu-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const items = Array.from(root.querySelectorAll('.mobile-menu-item')) as HTMLElement[];
+    const reset = items.find((i) => i.textContent?.includes('header.resetRequests'));
+    const settings = items.find((i) => i.textContent?.includes('Налаштування'));
+    const resetSvg = reset?.querySelector('svg') ?? null;
+    const settingsSvg = settings?.querySelector('svg') ?? null;
+    expect(resetSvg).not.toBeNull();
+    expect(settingsSvg).not.toBeNull();
+    expect(resetSvg!.innerHTML).not.toBe(settingsSvg!.innerHTML);
+  });
 });

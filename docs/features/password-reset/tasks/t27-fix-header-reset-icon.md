@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/shared/components/header/header.component.html", 
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-16"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T27 — Eigenes Icon für „Reset-Anfragen“ im Header, auch im mobilen Menü

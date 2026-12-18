@@ -34,6 +34,6 @@
 | T24 | Admin-Aktionen „Link erzeugen“ und „Verwerfen“ während des Requests sperren | ui | Richard Kolyadko | S | — | done | COMMIT |
 | T25 | Admin-Übersicht meldet bei 401 ab und führt zum Login statt im Kreis | ui | Richard Kolyadko | S | T24 | done | COMMIT |
 | T26 | Admin-Übersicht ans Seitenmuster anpassen, Tabelle mobil scrollbar | ui | Richard Kolyadko | S | T25 | done | COMMIT |
-| T27 | Eigenes Icon für „Reset-Anfragen“ im Header, auch im mobilen Menü | ui | Richard Kolyadko | S | — | todo | — |
+| T27 | Eigenes Icon für „Reset-Anfragen“ im Header, auch im mobilen Menü | ui | Richard Kolyadko | S | — | done | COMMIT |
 
 **Total:** 27 tasks (T16–T27: Fixes aus review-2026-12-18), ~19 person-days (S ≈ 0,5 Tag, M ≈ 1 Tag).

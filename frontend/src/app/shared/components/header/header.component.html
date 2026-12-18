@@ -46,7 +46,7 @@
             [title]="'header.resetRequests' | translate"
             [attr.aria-label]="'header.resetRequests' | translate"
           >
-            <lucide-icon [img]="icons.settings" [size]="18" aria-hidden="true" />
+            <lucide-icon [img]="icons.shield" [size]="18" aria-hidden="true" />
           </button>
         }
 
@@ -82,6 +82,7 @@
       <div class="mobile-menu mobile-only">
         @if (isAdmin()) {
           <button type="button" class="mobile-menu-item" (click)="navigateToResetRequests()">
+            <lucide-icon [img]="icons.shield" [size]="16" aria-hidden="true" />
             {{ 'header.resetRequests' | translate }}
           </button>
         }

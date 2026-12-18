@@ -515,7 +515,7 @@
         "frontend/src/app/shared/components/header/header.component.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t27-fix-header-reset-icon.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }
