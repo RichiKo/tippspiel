@@ -599,7 +599,7 @@
         "backend/test/password-reset.latency.e2e-spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t32-fix-latency-measurement.md",
-      "status": "todo"
+      "status": "in_progress"
     },
     {
       "id": "T33",
@@ -616,7 +616,7 @@
         "frontend/src/app/password-reset/services/password-reset-i18n.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t33-fix-password-texts-umlauts.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T34",

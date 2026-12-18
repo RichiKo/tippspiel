@@ -9,6 +9,12 @@ function flatKeys(node: Json | string, prefix = ''): string[] {
   );
 }
 
+function flatValues(node: Json | string): string[] {
+  return typeof node === 'string'
+    ? [node]
+    : Object.values(node).flatMap((v) => flatValues(v));
+}
+
 describe('password-reset i18n', () => {
   async function load(lang: string): Promise<Json> {
     const res = await fetch(`/assets/i18n/${lang}.json`);
@@ -48,6 +54,29 @@ describe('password-reset i18n', () => {
       expect(hint).withContext(lang).toContain('8');
       expect(hint).withContext(lang).toContain('72');
     }
+  });
+
+  it('G-03/AC-14: password limit texts describe the byte rule like the spec, no "count double" rule (de + uk)', async () => {
+    const expected: Record<string, string> = { de: 'Nicht-ASCII', uk: 'не-ASCII' };
+    for (const lang of ['de', 'uk']) {
+      const pr = (await load(lang))['passwordReset'] as Json;
+      const texts = [
+        (pr['reset'] as Json)['passwordHint'] as string,
+        (pr['reasons'] as Json)['password_too_long'] as string,
+      ];
+      for (const text of texts) {
+        expect(text).withContext(lang).not.toMatch(/doppelt|за два/);
+        expect(text).withContext(lang).toContain(expected[lang]);
+      }
+    }
+  });
+
+  it('G-07: the de passwordReset block uses real umlauts, no ae/oe/ue/ss transliterations', async () => {
+    const de = (await load('de'))['passwordReset'];
+    const text = flatValues(de).join(' ');
+    expect(text).not.toMatch(
+      /Passwoert|Schliess|Uebersicht|Zurueck|erfaehr|\bfuer\b|pruef|gueltig|moeglich|ueberein/,
+    );
   });
 
   it('both languages have auth.login.forgotPassword', async () => {

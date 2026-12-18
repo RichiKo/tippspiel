@@ -876,26 +876,26 @@
   "passwordReset": {
     "forgot": {
       "title": "Passwort vergessen?",
-      "intro": "Gib deine E-Mail-Adresse ein. Der Admin erfaehrt so, dass du einen Passwort-Reset brauchst.",
+      "intro": "Gib deine E-Mail-Adresse ein. Der Admin erfährt so, dass du einen Passwort-Reset brauchst.",
       "emailLabel": "E-Mail",
       "submit": "Reset anfragen",
       "submitting": "Bitte warten...",
       "success": "Deine Anfrage ist eingegangen. Melde dich jetzt beim Admin, damit er dir einen Link schickt.",
       "contact": "Admin-Kontakt: {{contact}}",
       "messengerHint": "Schreibe dem Admin in der Messenger-Gruppe.",
-      "backToLogin": "Zurueck zum Login",
+      "backToLogin": "Zurück zum Login",
       "register": "Neu registrieren"
     },
     "reset": {
       "title": "Neues Passwort setzen",
       "newPasswordLabel": "Neues Passwort",
-      "passwordHint": "Mindestens 8, höchstens 72 Zeichen. Umlaute und Sonderzeichen zählen doppelt.",
+      "passwordHint": "Mindestens 8, höchstens 72 Zeichen. Mit Umlauten und anderen Nicht-ASCII-Zeichen (z. B. €, Emojis) passen weniger.",
       "newPasswordRepeatLabel": "Neues Passwort wiederholen",
       "submit": "Passwort speichern",
       "submitting": "Bitte warten...",
       "success": "Dein Passwort wurde gespeichert. Du kannst dich jetzt mit {{email}} einloggen.",
       "toLogin": "Zum Login",
-      "checking": "Link wird geprueft...",
+      "checking": "Link wird geprüft...",
       "retry": "Erneut versuchen"
     },
     "admin": {
@@ -909,36 +909,36 @@
       "createLink": "Link erzeugen",
       "discard": "Verwerfen",
       "copyLink": "Link kopieren",
-      "linkValidUntil": "Link erzeugt, gueltig bis {{expiresAt}}",
-      "notLinkable": "Kein neuer Link moeglich, bis erneut angefragt wird.",
-      "linkShownOnce": "Dieser Link wird nur dieses eine Mal angezeigt und ist gueltig bis {{expiresAt}}.",
-      "forbidden": "Dir fehlt die Berechtigung fuer diese Seite.",
+      "linkValidUntil": "Link erzeugt, gültig bis {{expiresAt}}",
+      "notLinkable": "Kein neuer Link möglich, bis erneut angefragt wird.",
+      "linkShownOnce": "Dieser Link wird nur dieses eine Mal angezeigt und ist gültig bis {{expiresAt}}.",
+      "forbidden": "Dir fehlt die Berechtigung für diese Seite.",
       "loginRequired": "Bitte melde dich an.",
       "copy": "Kopieren",
       "copied": "Kopiert",
       "copyFailed": "Kopieren fehlgeschlagen. Bitte markiere den Link und kopiere ihn manuell.",
       "shownOnce": "Dieser Link wird nur einmal angezeigt.",
-      "close": "Schliessen",
-      "notLinkableExplain": "Ein Reset-Link ist nur moeglich, wenn der Account innerhalb der letzten 7 Tage eine Reset-Anfrage gestellt hat.",
-      "notOpenHint": "Die Anfrage ist nicht mehr offen. Die Uebersicht wurde neu geladen.",
+      "close": "Schließen",
+      "notLinkableExplain": "Ein Reset-Link ist nur möglich, wenn der Account innerhalb der letzten 7 Tage eine Reset-Anfrage gestellt hat.",
+      "notOpenHint": "Die Anfrage ist nicht mehr offen. Die Übersicht wurde neu geladen.",
       "discardTitle": "Anfrage verwerfen",
-      "discardMessage": "Reset-Anfrage von {{username}} verwerfen? Ein erzeugter Link wird ungueltig."
+      "discardMessage": "Reset-Anfrage von {{username}} verwerfen? Ein erzeugter Link wird ungültig."
     },
     "errors": {
       "account_not_found": "Zu dieser E-Mail gibt es keinen Account. Du kannst dich neu registrieren.",
       "account_ambiguous": "Die E-Mail ist nicht eindeutig. Melde dich direkt beim Admin.",
       "request_not_open": "Diese Anfrage ist nicht mehr offen.",
-      "request_not_linkable": "Ein Link ist nur moeglich, wenn der Account in den letzten 7 Tagen angefragt hat.",
-      "link_invalid": "Der Link ist ungueltig oder abgelaufen. Melde dich beim Admin.",
-      "validation_failed": "Bitte pruefe deine Eingaben.",
+      "request_not_linkable": "Ein Link ist nur möglich, wenn der Account in den letzten 7 Tagen angefragt hat.",
+      "link_invalid": "Der Link ist ungültig oder abgelaufen. Melde dich beim Admin.",
+      "validation_failed": "Bitte prüfe deine Eingaben.",
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
     },
     "reasons": {
-      "email_invalid": "Bitte gib eine gueltige E-Mail-Adresse ein.",
-      "required": "Bitte gib eine gueltige E-Mail-Adresse ein.",
+      "email_invalid": "Bitte gib eine gültige E-Mail-Adresse ein.",
+      "required": "Bitte gib eine gültige E-Mail-Adresse ein.",
       "password_too_short": "Das Passwort ist zu kurz (mindestens 8 Zeichen).",
-      "password_too_long": "Das Passwort ist zu lang (höchstens 72 Zeichen, Umlaute und Sonderzeichen zählen doppelt).",
-      "password_mismatch": "Die Passwoerter stimmen nicht ueberein."
+      "password_too_long": "Das Passwort ist zu lang (höchstens 72 Zeichen, mit Umlauten und anderen Nicht-ASCII-Zeichen weniger).",
+      "password_mismatch": "Die Passwörter stimmen nicht überein."
     }
   }
 }

@@ -9,8 +9,8 @@ files_hint: ["frontend/src/assets/i18n/de.json", "frontend/src/assets/i18n/uk.js
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18-2 G-03, G-07"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T33 — Passwort-Hinweistexte korrekt formulieren und Umlaute im Block passwordReset vereinheitlichen
