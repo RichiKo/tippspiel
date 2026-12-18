@@ -60,6 +60,12 @@
   </button>
 
   <p class="auth-meta">
+    <a class="switch-link" href="/forgot-password" (click)="toForgotPassword($event)">
+      {{ 'auth.login.forgotPassword' | translate }}
+    </a>
+  </p>
+
+  <p class="auth-meta">
     {{ 'auth.login.noAccount' | translate }}
     <button type="button" class="switch-link" (click)="toRegister()">
       {{ 'auth.login.registerNow' | translate }}

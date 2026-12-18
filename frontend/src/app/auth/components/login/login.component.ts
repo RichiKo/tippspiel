@@ -73,6 +73,11 @@ export class LoginComponent {
     });
   }
 
+  toForgotPassword(event: Event): void {
+    event.preventDefault();
+    void this.router.navigate(['/forgot-password']);
+  }
+
   toRegister(): void {
     this.switchMode.emit();
   }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
@@ -28,6 +28,10 @@ export class HeaderComponent {
 
   readonly currentUser = this.persistingService.currentUser;
   readonly icons = UI_ICONS;
+  readonly isAdmin = computed(() => {
+    const role = this.currentUser()?.role as string | undefined;
+    return role === 'admin' || role === 'super_admin';
+  });
   readonly showLogoutConfirm = signal(false);
   readonly isMobileMenuOpen = signal(false);
   readonly logoutBusy = signal(false);
@@ -60,6 +64,11 @@ export class HeaderComponent {
   navigateToSettings(): void {
     this.isMobileMenuOpen.set(false);
     this.router.navigate(['/settings']);
+  }
+
+  navigateToResetRequests(): void {
+    this.isMobileMenuOpen.set(false);
+    this.router.navigate(['/password-reset']);
   }
 
   navigateToDashboard(): void {

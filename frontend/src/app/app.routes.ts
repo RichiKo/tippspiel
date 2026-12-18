@@ -119,5 +119,30 @@ export const routes: Routes = [
         (m) => m.UserSettingsComponent,
       ),
   },
+  {
+    path: 'forgot-password',
+    data: { seo: PRIVATE_SEO },
+    loadComponent: () =>
+      import('./auth/components/forgot-password/forgot-password.component').then(
+        (m) => m.ForgotPasswordComponent,
+      ),
+  },
+  {
+    path: 'reset-password',
+    data: { seo: PRIVATE_SEO },
+    loadComponent: () =>
+      import('./auth/components/reset-password/reset-password.component').then(
+        (m) => m.ResetPasswordComponent,
+      ),
+  },
+  {
+    path: 'password-reset',
+    canActivate: [AuthGuard],
+    data: { seo: PRIVATE_SEO },
+    loadComponent: () =>
+      import('./password-reset/components/reset-requests-admin/reset-requests-admin.component').then(
+        (m) => m.ResetRequestsAdminComponent,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];

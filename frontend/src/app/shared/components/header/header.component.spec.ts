@@ -95,4 +95,24 @@ describe('HeaderComponent', () => {
     expect(logoImage.getAttribute('src')).toContain('assets/branding/tippsliga-logo-mark.png');
     expect(settingsButton.getAttribute('aria-label')).toBe('Налаштування');
   });
+
+  it('shows the reset-requests entry for admins', () => {
+    const entry = fixture.nativeElement.querySelector('[data-testid="reset-requests-link"]');
+    expect(entry).not.toBeNull();
+  });
+
+  it('navigates to /password-reset from the reset-requests entry', () => {
+    const entry = fixture.nativeElement.querySelector(
+      '[data-testid="reset-requests-link"]',
+    ) as HTMLElement;
+    entry.click();
+    expect(navigateSpy).toHaveBeenCalledWith(['/password-reset']);
+  });
+
+  it('hides the reset-requests entry for non-admins', () => {
+    persistingServiceMock.currentUser.update((u) => ({ ...u, role: 'user' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="reset-requests-link"]')).toBeNull();
+    persistingServiceMock.currentUser.update((u) => ({ ...u, role: 'admin' }));
+  });
 });

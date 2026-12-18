@@ -9,8 +9,8 @@ files_hint: ["frontend/src/app/app.routes.ts", "frontend/src/app/auth/components
 owner: "Richard Kolyadko"
 estimate: "S"
 context_budget: "S"   # measured: 39 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T14 — Routen, Link „Passwort vergessen?“ im Login und Admin-Einstieg im Header verdrahten

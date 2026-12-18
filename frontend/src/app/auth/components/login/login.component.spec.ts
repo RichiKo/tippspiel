@@ -80,6 +80,15 @@ describe('LoginComponent', () => {
     await navigateByUrlSpy.calls.mostRecent().returnValue;
   });
 
+  it('links to the forgot-password page', () => {
+    const link = fixture.nativeElement.querySelector(
+      'a[href="/forgot-password"]',
+    ) as HTMLAnchorElement | null;
+
+    expect(link).not.toBeNull();
+    expect(link?.textContent).toContain('auth.login.forgotPassword');
+  });
+
   it('renders translated submit label', () => {
     const submitButton = fixture.nativeElement.querySelector(
       '.auth-submit',

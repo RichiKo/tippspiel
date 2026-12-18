@@ -37,6 +37,19 @@
           <lucide-icon [img]="icons.settings" [size]="18" aria-hidden="true" />
         </button>
 
+        @if (isAdmin()) {
+          <button
+            type="button"
+            class="settings-btn desktop-only"
+            data-testid="reset-requests-link"
+            (click)="navigateToResetRequests()"
+            [title]="'header.resetRequests' | translate"
+            [attr.aria-label]="'header.resetRequests' | translate"
+          >
+            <lucide-icon [img]="icons.settings" [size]="18" aria-hidden="true" />
+          </button>
+        }
+
         <button class="logout-btn desktop-only" (click)="onLogoutClick()" [disabled]="logoutBusy()">
           <lucide-icon [img]="icons.logOut" [size]="16" aria-hidden="true" />
           {{ 'header.logout' | translate }}
@@ -67,6 +80,11 @@
       ></button>
 
       <div class="mobile-menu mobile-only">
+        @if (isAdmin()) {
+          <button type="button" class="mobile-menu-item" (click)="navigateToResetRequests()">
+            {{ 'header.resetRequests' | translate }}
+          </button>
+        }
         <button type="button" class="mobile-menu-item" (click)="navigateToSettings()">
           <lucide-icon [img]="icons.settings" [size]="16" aria-hidden="true" />
           {{ 'header.settings' | translate }}
