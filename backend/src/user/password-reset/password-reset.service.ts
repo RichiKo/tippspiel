@@ -169,6 +169,10 @@ export class PasswordResetService {
   }
 
   async verify(token: string): Promise<void> {
+    await this.assertLinkValid(token);
+  }
+
+  private async assertLinkValid(token: string): Promise<void> {
     const found = await this.userRepository
       .createQueryBuilder('user')
       .where('user.resetTokenHash = :hash', { hash: hashResetToken(token) })
@@ -200,6 +204,9 @@ export class PasswordResetService {
     if (fields.length > 0) {
       throw PasswordResetException.validationFailed(fields);
     }
+
+    // Cheap pre-check (F-12): no bcrypt work for unknown/expired links.
+    await this.assertLinkValid(token);
 
     // bcrypt ships no type declarations (same as user.entity.ts)
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call

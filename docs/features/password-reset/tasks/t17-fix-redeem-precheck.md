@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/password-reset.service.ts", "backe
 owner: "Richard Kolyadko"
 estimate: "S"
 origin: "review-2026-12-18 F-12"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T17 — redeem prüft den Token günstig vor dem bcrypt-Hashing

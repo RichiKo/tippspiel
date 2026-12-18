@@ -676,6 +676,44 @@ describe('PasswordResetService (verify + redeem)', () => {
       );
     });
 
+    describe('F-12 pre-check before bcrypt', () => {
+      let hashSpy: jest.SpyInstance;
+
+      beforeEach(() => {
+        hashSpy = jest.spyOn(bcrypt as { hash: unknown }, 'hash' as never);
+      });
+
+      afterEach(() => hashSpy.mockRestore());
+
+      it('AC-15/AC-17: unknown/expired token -> 410 link_invalid, bcrypt.hash not called, no UPDATE executed', async () => {
+        linkRows = [];
+        expectLinkInvalid(
+          await failure(service.redeem(TOKEN, PASSWORD, PASSWORD)),
+        );
+        expect(callsOf(hashSpy as unknown as jest.Mock)).toHaveLength(0);
+        expect(qb.update).not.toHaveBeenCalled();
+        expect(qb.set).not.toHaveBeenCalled();
+        expect(qb.execute).not.toHaveBeenCalled();
+        expect(repo.update).not.toHaveBeenCalled();
+      });
+
+      it('AC-17: token passes pre-check but UPDATE affects 0 rows (race) -> still 410 link_invalid', async () => {
+        affected = 0;
+        expectLinkInvalid(
+          await failure(service.redeem(TOKEN, PASSWORD, PASSWORD)),
+        );
+        expect(qb.execute).toHaveBeenCalledTimes(1);
+      });
+
+      it('AC-13: valid token -> bcrypt.hash called once, conditional UPDATE executed once', async () => {
+        await expect(
+          service.redeem(TOKEN, PASSWORD, PASSWORD),
+        ).resolves.toEqual({ email: 'Anna@Example.test' });
+        expect(callsOf(hashSpy as unknown as jest.Mock)).toHaveLength(1);
+        expect(qb.execute).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('QG-1d: success logs the account id only; no token, hash or password in any log call', async () => {
       await service.redeem(TOKEN, PASSWORD, PASSWORD);
       const logged = JSON.stringify(
