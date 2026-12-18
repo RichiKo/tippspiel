@@ -107,7 +107,7 @@
         "backend/src/user/password-reset/password-reset.service.spec.ts"
       ],
       "file": "docs/features/password-reset/tasks/t05-app-verify-redeem.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T6",

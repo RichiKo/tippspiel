@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
+import { hash } from 'bcrypt';
 import { Repository } from 'typeorm';
 import { UserEntity } from '../user.entity';
 import { CLOCK, Clock } from './clock.provider';
@@ -27,6 +28,14 @@ export interface PasswordResetLink {
   token: string;
   expiresAt: Date;
 }
+
+export interface PasswordResetRedeemed {
+  email: string;
+}
+
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 72;
+const BCRYPT_COST = 10;
 
 @Injectable()
 export class PasswordResetService {
@@ -155,5 +164,63 @@ export class PasswordResetService {
     this.logger.log(
       `reset request discarded for account ${userId} by admin ${adminId}`,
     );
+  }
+
+  async verify(token: string): Promise<void> {
+    const found = await this.userRepository
+      .createQueryBuilder('user')
+      .where('user.resetTokenHash = :hash', { hash: hashResetToken(token) })
+      .andWhere('user.resetTokenExpiresAt > :now', { now: this.clock.now() })
+      .getExists();
+    if (!found) {
+      throw PasswordResetException.linkInvalid();
+    }
+  }
+
+  async redeem(
+    token: string,
+    newPassword: string,
+    newPasswordRepeat: string,
+  ): Promise<PasswordResetRedeemed> {
+    const fields: Array<{ field: string; reason: string }> = [];
+    if (newPassword.length < PASSWORD_MIN_LENGTH) {
+      fields.push({ field: 'newPassword', reason: 'password_too_short' });
+    }
+    if (newPassword.length > PASSWORD_MAX_LENGTH) {
+      fields.push({ field: 'newPassword', reason: 'password_too_long' });
+    }
+    if (newPassword !== newPasswordRepeat) {
+      fields.push({
+        field: 'newPasswordRepeat',
+        reason: 'password_mismatch',
+      });
+    }
+    if (fields.length > 0) {
+      throw PasswordResetException.validationFailed(fields);
+    }
+
+    // bcrypt ships no type declarations (same as user.entity.ts)
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call
+    const password: string = await hash(newPassword, BCRYPT_COST);
+    const result = await this.userRepository
+      .createQueryBuilder()
+      .update(UserEntity)
+      .set({
+        password,
+        resetFirstRequestedAt: null,
+        resetLastRequestedAt: null,
+        resetTokenHash: null,
+        resetTokenExpiresAt: null,
+      })
+      .where('"resetTokenHash" = :hash', { hash: hashResetToken(token) })
+      .andWhere('"resetTokenExpiresAt" > :now', { now: this.clock.now() })
+      .returning(['id', 'email'])
+      .execute();
+    const rows = result.raw as Array<{ id: number; email: string }> | undefined;
+    if (!result.affected || !rows?.length) {
+      throw PasswordResetException.linkInvalid();
+    }
+    this.logger.log(`password reset completed for account ${rows[0].id}`);
+    return { email: rows[0].email };
   }
 }

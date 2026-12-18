@@ -12,7 +12,7 @@
 | T2 | Uhr, Fristen-Prädikate und Reset-Token als reine Bausteine bauen | domain | Richard Kolyadko | S | — | done | COMMIT |
 | T3 | Reset-Anfrage stellen und Admin-Kontaktadresse liefern im PasswordResetService | app | Richard Kolyadko | M | T1, T2 | done | COMMIT |
 | T4 | Offene Anfragen auflisten, Reset-Link erzeugen und Anfrage verwerfen im PasswordResetService | app | Richard Kolyadko | M | T3 | done | COMMIT |
-| T5 | Reset-Link prüfen und per bedingtem UPDATE einlösen im PasswordResetService | app | Richard Kolyadko | M | T4 | todo | — |
+| T5 | Reset-Link prüfen und per bedingtem UPDATE einlösen im PasswordResetService | app | Richard Kolyadko | M | T4 | done | COMMIT |
 | T6 | PasswordResetController mit DTOs, Validierung und Admin-Guards anlegen und im UserModule registrieren | ports | Richard Kolyadko | M | T5 | todo | — |
 | T7 | Backend-E2E-Tests für Berechtigung, Login nach Reset, paralleles Einlösen und Datenschutz schreiben | tests | Richard Kolyadko | M | T6 | todo | — |
 | T8 | Latenz-Test für Reset-Anfrage sowie Link prüfen und Passwort setzen gegen die lokale Docker-Umgebung schreiben | tests | Richard Kolyadko | S | T6 | todo | — |

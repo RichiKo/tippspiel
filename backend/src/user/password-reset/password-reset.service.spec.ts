@@ -1,3 +1,4 @@
+import * as bcrypt from 'bcrypt';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -419,6 +420,245 @@ describe('PasswordResetService (admin: list, link, discard)', () => {
         message: 'No open reset request for this account',
       });
       expect(logSpy).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('PasswordResetService (verify + redeem)', () => {
+  const NOW = new Date('2026-06-10T12:00:00.000Z');
+  const TOKEN = 'plain-token-value-1234567890abcdef';
+  const PASSWORD = 'Sup3r-secret-pw';
+
+  let service: PasswordResetService;
+  let linkRows: Array<Partial<UserEntity>>;
+  let affected: number;
+  let storedEmail: string;
+  let logSpies: jest.SpyInstance[];
+
+  const qb: Record<string, jest.Mock> = {};
+  for (const m of [
+    'select',
+    'addSelect',
+    'where',
+    'andWhere',
+    'setParameter',
+    'setParameters',
+    'update',
+    'set',
+    'returning',
+  ]) {
+    qb[m] = jest.fn().mockReturnValue(qb);
+  }
+  qb.getOne = jest
+    .fn()
+    .mockImplementation(() => Promise.resolve(linkRows[0] ?? null));
+  qb.getMany = jest.fn().mockImplementation(() => Promise.resolve(linkRows));
+  qb.getCount = jest
+    .fn()
+    .mockImplementation(() => Promise.resolve(linkRows.length));
+  qb.getExists = jest
+    .fn()
+    .mockImplementation(() => Promise.resolve(linkRows.length > 0));
+  qb.execute = jest.fn().mockImplementation(() =>
+    Promise.resolve({
+      affected,
+      raw: affected ? [{ id: 7, email: storedEmail }] : [],
+    }),
+  );
+  const repo = {
+    createQueryBuilder: jest.fn().mockReturnValue(qb),
+    update: jest.fn().mockImplementation(() => Promise.resolve({ affected })),
+    findOne: jest
+      .fn()
+      .mockImplementation(() => Promise.resolve(linkRows[0] ?? null)),
+    findOneBy: jest
+      .fn()
+      .mockImplementation(() => Promise.resolve(linkRows[0] ?? null)),
+    exists: jest
+      .fn()
+      .mockImplementation(() => Promise.resolve(linkRows.length > 0)),
+    count: jest.fn().mockImplementation(() => Promise.resolve(linkRows.length)),
+    save: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    linkRows = [{ id: 7, email: 'Anna@Example.test' }];
+    affected = 1;
+    storedEmail = 'Anna@Example.test';
+    logSpies = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map(
+      (level) => jest.spyOn(Logger.prototype, level).mockImplementation(),
+    );
+    const module = await Test.createTestingModule({
+      providers: [
+        PasswordResetService,
+        { provide: getRepositoryToken(UserEntity), useValue: repo },
+        { provide: CLOCK, useValue: { now: () => NOW } },
+        { provide: ConfigService, useValue: { get: jest.fn() } },
+      ],
+    }).compile();
+    service = module.get(PasswordResetService);
+    logSpies.forEach((spy) => spy.mockClear());
+  });
+
+  afterEach(() => logSpies.forEach((spy) => spy.mockRestore()));
+
+  function conditionText(): string {
+    return JSON.stringify([
+      ...(qb.where.mock.calls as unknown[][]),
+      ...(qb.andWhere.mock.calls as unknown[][]),
+      ...(qb.setParameter.mock.calls as unknown[][]),
+      ...(qb.setParameters.mock.calls as unknown[][]),
+      ...(repo.findOne.mock.calls as unknown[][]),
+      ...(repo.findOneBy.mock.calls as unknown[][]),
+      ...(repo.exists.mock.calls as unknown[][]),
+      ...(repo.count.mock.calls as unknown[][]),
+    ]);
+  }
+
+  function repoTouched(): boolean {
+    return [
+      repo.createQueryBuilder,
+      repo.update,
+      repo.findOne,
+      repo.findOneBy,
+      repo.exists,
+      repo.count,
+      repo.save,
+    ].some((fn) => fn.mock.calls.length > 0);
+  }
+
+  async function failure(p: Promise<unknown>): Promise<HttpException> {
+    try {
+      await p;
+    } catch (e) {
+      return e as HttpException;
+    }
+    throw new Error('expected rejection');
+  }
+
+  function expectLinkInvalid(e: HttpException): void {
+    expect(e.getStatus()).toBe(410);
+    expect(e.getResponse()).toEqual({
+      code: 'password_reset.link_invalid',
+      message: 'Reset link is invalid or expired',
+    });
+  }
+
+  describe('verify', () => {
+    it('AC-15: valid link resolves; lookup uses SHA-256 hash and injected clock, never the plain token', async () => {
+      await expect(service.verify(TOKEN)).resolves.toBeUndefined();
+      const text = conditionText();
+      expect(text).toContain(hashResetToken(TOKEN));
+      expect(text).toContain(NOW.toISOString());
+      expect(text).not.toContain(TOKEN);
+    });
+
+    it('AC-15: unknown/expired/used/replaced/discarded link -> 410 link_invalid without reason', async () => {
+      linkRows = [];
+      expectLinkInvalid(await failure(service.verify(TOKEN)));
+      expectLinkInvalid(await failure(service.verify('garbage')));
+    });
+  });
+
+  describe('redeem', () => {
+    it('AC-13: one conditional UPDATE sets a bcrypt hash and nulls all four reset columns, returns stored email', async () => {
+      const result = await service.redeem(TOKEN, PASSWORD, PASSWORD);
+      expect(result).toEqual({ email: 'Anna@Example.test' });
+
+      expect(qb.execute).toHaveBeenCalledTimes(1);
+      expect(qb.set).toHaveBeenCalledTimes(1);
+      const data = (qb.set.mock.calls as unknown[][])[0][0] as Record<
+        string,
+        unknown
+      >;
+      expect(data.password).not.toBe(PASSWORD);
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
+      expect(await bcrypt.compare(PASSWORD, data.password as string)).toBe(
+        true,
+      );
+      expect(data).toMatchObject({
+        resetFirstRequestedAt: null,
+        resetLastRequestedAt: null,
+        resetTokenHash: null,
+        resetTokenExpiresAt: null,
+      });
+      expect(qb.returning).toHaveBeenCalledWith(['id', 'email']);
+
+      const text = conditionText();
+      expect(text).toContain(hashResetToken(TOKEN));
+      expect(text).toContain(NOW.toISOString());
+      expect(text).not.toContain(TOKEN);
+    });
+
+    it('AC-13: success is independent of the 7-day request window (only hash + 6h expiry are conditions)', async () => {
+      await service.redeem(TOKEN, PASSWORD, PASSWORD);
+      expect(conditionText()).not.toContain('resetLastRequestedAt');
+    });
+
+    it('AC-14: new password equal to the old one is allowed (no old-password comparison)', async () => {
+      await expect(
+        service.redeem(TOKEN, 'oldpassword', 'oldpassword'),
+      ).resolves.toEqual({ email: 'Anna@Example.test' });
+    });
+
+    it.each([
+      ['7 chars', 'a'.repeat(7), 'a'.repeat(7), ['password_too_short']],
+      ['73 chars', 'a'.repeat(73), 'a'.repeat(73), ['password_too_long']],
+      ['mismatch', PASSWORD, PASSWORD + 'x', ['password_mismatch']],
+      [
+        'too short and mismatch',
+        'short',
+        'other',
+        ['password_too_short', 'password_mismatch'],
+      ],
+    ])(
+      'AC-14: %s -> 400 validation_failed, no DB access, link stays valid',
+      async (_label, pw, repeat, reasons) => {
+        const e = await failure(service.redeem(TOKEN, pw, repeat));
+        expect(e.getStatus()).toBe(400);
+        const body = e.getResponse() as {
+          code: string;
+          details: { fields: Array<{ reason: string }> };
+        };
+        expect(body.code).toBe('password_reset.validation_failed');
+        expect(body.details.fields.map((f) => f.reason).sort()).toEqual(
+          [...reasons].sort(),
+        );
+        expect(repoTouched()).toBe(false);
+        expect(qb.execute).not.toHaveBeenCalled();
+      },
+    );
+
+    it('AC-14: 8 and 72 characters are accepted', async () => {
+      await expect(
+        service.redeem(TOKEN, 'a'.repeat(8), 'a'.repeat(8)),
+      ).resolves.toEqual({ email: 'Anna@Example.test' });
+      await expect(
+        service.redeem(TOKEN, 'b'.repeat(72), 'b'.repeat(72)),
+      ).resolves.toEqual({ email: 'Anna@Example.test' });
+    });
+
+    it('AC-17: link expired/replaced/discarded since opening (0 rows) -> same 410 link_invalid as AC-15', async () => {
+      affected = 0;
+      expectLinkInvalid(
+        await failure(service.redeem(TOKEN, PASSWORD, PASSWORD)),
+      );
+    });
+
+    it('QG-1d: success logs the account id only; no token, hash or password in any log call', async () => {
+      await service.redeem(TOKEN, PASSWORD, PASSWORD);
+      const logged = JSON.stringify(
+        logSpies.flatMap((spy) => spy.mock.calls as unknown[][]),
+      );
+      expect(logged).toContain('password reset completed for account 7');
+      expect(logged).not.toContain(TOKEN);
+      expect(logged).not.toContain(hashResetToken(TOKEN));
+      expect(logged).not.toContain(PASSWORD);
+      const data = (qb.set.mock.calls as unknown[][])[0][0] as {
+        password: string;
+      };
+      expect(logged).not.toContain(data.password);
     });
   });
 });

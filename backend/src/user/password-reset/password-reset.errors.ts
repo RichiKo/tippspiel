@@ -60,7 +60,7 @@ export class PasswordResetException extends HttpException {
   }
 
   static validationFailed(
-    fields: Record<string, unknown>,
+    fields: Array<Record<string, unknown>>,
   ): PasswordResetException {
     return new PasswordResetException(
       400,

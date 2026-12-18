@@ -9,8 +9,8 @@ files_hint: ["backend/src/user/password-reset/password-reset.service.ts", "backe
 owner: "Richard Kolyadko"
 estimate: "M"
 context_budget: "M"   # measured: 81 inlined lines
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T5 — Reset-Link prüfen und per bedingtem UPDATE einlösen im PasswordResetService
