@@ -56,14 +56,13 @@ describe('password-reset i18n', () => {
     }
   });
 
-  it('G-03/AC-14: password limit texts describe the byte rule like the spec, no "count double" rule (de + uk)', async () => {
+  // The hint only names the limits (owner decision 2026-12-19); the byte rule is
+  // explained in the too-long error, where it actually applies.
+  it('G-03/AC-14: the too-long error describes the byte rule like the spec, no "count double" rule (de + uk)', async () => {
     const expected: Record<string, string> = { de: 'Nicht-ASCII', uk: 'не-ASCII' };
     for (const lang of ['de', 'uk']) {
       const pr = (await load(lang))['passwordReset'] as Json;
-      const texts = [
-        (pr['reset'] as Json)['passwordHint'] as string,
-        (pr['reasons'] as Json)['password_too_long'] as string,
-      ];
+      const texts = [(pr['reasons'] as Json)['password_too_long'] as string];
       for (const text of texts) {
         expect(text).withContext(lang).not.toMatch(/doppelt|за два/);
         expect(text).withContext(lang).toContain(expected[lang]);

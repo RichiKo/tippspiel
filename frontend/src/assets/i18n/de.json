@@ -889,7 +889,7 @@
     "reset": {
       "title": "Neues Passwort setzen",
       "newPasswordLabel": "Neues Passwort",
-      "passwordHint": "Mindestens 8, höchstens 72 Zeichen. Mit Umlauten und anderen Nicht-ASCII-Zeichen (z. B. €, Emojis) passen weniger.",
+      "passwordHint": "8 bis 72 Zeichen.",
       "newPasswordRepeatLabel": "Neues Passwort wiederholen",
       "submit": "Passwort speichern",
       "submitting": "Bitte warten...",
