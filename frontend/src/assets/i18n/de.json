@@ -881,7 +881,7 @@
       "submit": "Reset anfragen",
       "submitting": "Bitte warten...",
       "success": "Deine Anfrage ist eingegangen. Melde dich jetzt beim Admin, damit er dir einen Link schickt.",
-      "contact": "Admin-Kontakt: {{contact}}",
+      "contact": "Schreib dem Admin entweder in der Messenger-Gruppe oder per E-Mail: {{contact}}",
       "messengerHint": "Schreibe dem Admin in der Messenger-Gruppe.",
       "backToLogin": "Zurück zum Login",
       "register": "Neu registrieren"

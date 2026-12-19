@@ -74,10 +74,11 @@ describe('ForgotPasswordComponent', () => {
     expect(style.paddingLeft).toBe(narrow ? '16px' : '32px');
   });
 
-  it('AC-02: shows contact address and messenger hint', async () => {
+  it('AC-02: shows contact address and messenger group in one sentence', async () => {
     await create('admin@example.test');
     expect(text()).toContain('admin@example.test');
-    expect(text()).toContain('passwordReset.forgot.messengerHint');
+    expect(text()).toContain('passwordReset.forgot.contact');
+    expect(text()).not.toContain('passwordReset.forgot.messengerHint');
   });
 
   it('AC-02: shows only messenger hint when no contact is configured', async () => {
@@ -198,13 +199,13 @@ describe('ForgotPasswordComponent', () => {
     expect(href).toContain('mode=register');
   });
 
-  it('AC-01/AC-02: confirmation state still shows contact, label and messenger hint', async () => {
+  it('AC-01/AC-02: confirmation state still shows contact sentence and address', async () => {
     await create('admin@example.test');
     submit('user@example.test');
     expect(text()).toContain('passwordReset.forgot.success');
     expect(text()).toContain('admin@example.test');
     expect(text()).toContain('passwordReset.forgot.contact');
-    expect(text()).toContain('passwordReset.forgot.messengerHint');
+    expect(text()).not.toContain('passwordReset.forgot.messengerHint');
   });
 
   it('AC-02: initial state renders the contact label as visible text', async () => {
