@@ -1,6 +1,6 @@
 ---
 status: living
-updated_at: "2026-12-12"
+updated_at: "2026-12-19"
 ---
 
 # Roadmap — tippspiel
@@ -19,8 +19,8 @@ Ein Teilnehmer, der sein Passwort vergessen hat, kann ohne Mailserver über eine
 
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
-| 1 | Admin-Rolle absichern: Registrierung und `PUT /user` übernehmen kein mitgeschicktes `role` mehr (`admin-role-lockdown`, via `/sdd:fix`) | `docs/idea-brief.md` §6 Risks (Risiko 1), §7 Recommendation (Vorbedingung) | XS | idea |
-| 2 | Passwort-Reset per Admin-Link: Anfrage über „Passwort vergessen?“, Admin erzeugt einen 6 h gültigen Link, der User setzt damit ein neues Passwort ([`password-reset`](features/password-reset/)) | `docs/idea-brief.md` §7 Recommendation | M | building |
+| 1 | Admin-Rolle absichern: Registrierung und `PUT /user` übernehmen kein mitgeschicktes `role` mehr (`admin-role-lockdown`, via `/sdd:fix`) | `docs/idea-brief.md` §6 Risks (Risiko 1), §7 Recommendation (Vorbedingung) | XS | shipped |
+| 2 | Passwort-Reset per Admin-Link: Anfrage über „Passwort vergessen?“, Admin erzeugt einen 6 h gültigen Link, der User setzt damit ein neues Passwort ([`password-reset`](features/password-reset/)) | `docs/idea-brief.md` §7 Recommendation | M | shipped |
 | 3 | E-Mail als sichere Account-Identität (`email-identity`) → see [Not yet specified](#not-yet-specified) | `docs/idea-brief.md` §6 Risks (Risiko 3) | fog | idea |
 
 ## Not yet specified
@@ -69,4 +69,5 @@ Schritt 3 ist fog und kommt erst nach D5 in eine Wave.
 
 | Step | Shipped | Link |
 |---|---|---|
-| — | — | — |
+| 1 · Admin-Rolle absichern | 2026-12-19 | [Fix-Record](features/admin-role-lockdown/_fixes/2026-12-19-role-from-request-body.md), im selben PR wie Schritt 2 |
+| 2 · Passwort-Reset per Admin-Link | 2026-12-19 | [Changelog](features/password-reset/_ship/changelog.md) |
