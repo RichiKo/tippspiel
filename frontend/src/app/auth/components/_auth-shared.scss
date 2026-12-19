@@ -74,4 +74,13 @@ mat-form-field {
 
 .auth-panel {
   @include panel.auth-panel;
+
+  // Same heading scale as the login/register panel. Overrides the fixed
+  // mat-typography line-height, which overlaps wrapped titles.
+  h2 {
+    margin: 0 0 16px;
+    font-size: clamp(1.8rem, 3vw, 2.2rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
 }
