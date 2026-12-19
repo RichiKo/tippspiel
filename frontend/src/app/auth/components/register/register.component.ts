@@ -6,10 +6,11 @@ import { Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../services/auth.service';
 import { PersistingService } from '../../services/persisisting.service';
+import { PasswordStrengthMeterComponent } from '../password-strength-meter/password-strength-meter.component';
 
 @Component({
   selector: 'ts-register',
-  imports: [MaterialModule, ReactiveFormsModule, TranslateModule],
+  imports: [MaterialModule, ReactiveFormsModule, TranslateModule, PasswordStrengthMeterComponent],
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.scss'],
 })
@@ -86,17 +87,5 @@ export class RegisterComponent {
   ): boolean {
     const control = this.form.controls[controlName];
     return control.invalid && (control.touched || this.hasSubmitted);
-  }
-
-  get passwordStrength(): number {
-    const value = this.form.controls.password.value;
-    let score = 0;
-
-    if (value.length >= 8) score += 1;
-    if (/[A-Z]/.test(value)) score += 1;
-    if (/[0-9]/.test(value)) score += 1;
-    if (/[^A-Za-z0-9]/.test(value)) score += 1;
-
-    return score;
   }
 }

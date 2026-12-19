@@ -89,12 +89,7 @@
     </mat-form-field>
   </div>
 
-  <div class="strength-meter" [attr.data-score]="passwordStrength">
-    <span [class.is-active]="passwordStrength >= 1"></span>
-    <span [class.is-active]="passwordStrength >= 2"></span>
-    <span [class.is-active]="passwordStrength >= 3"></span>
-    <span [class.is-active]="passwordStrength >= 4"></span>
-  </div>
+  <ts-password-strength-meter [password]="form.controls.password.value" />
 
   @if (passwordMismatchError) {
     <p class="auth-error">{{ passwordMismatchError }}</p>

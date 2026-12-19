@@ -171,6 +171,15 @@ describe('ResetPasswordComponent', () => {
     expect(text()).toContain('passwordReset.reasons.password_too_long');
   });
 
+  it('shows the strength meter for the new password and updates it while typing', async () => {
+    await create('#tok');
+    const meter = () => el().querySelector('ts-password-strength-meter .strength-meter');
+    expect(meter()).not.toBeNull();
+    expect(meter()!.getAttribute('data-score')).toBe('0');
+    fill('Abcdef1!', '');
+    expect(meter()!.getAttribute('data-score')).toBe('4');
+  });
+
   it('T23/AC-14: password field shows the rule as mat-hint', async () => {
     await create('#tok');
     const hint = el().querySelector('mat-form-field mat-hint');

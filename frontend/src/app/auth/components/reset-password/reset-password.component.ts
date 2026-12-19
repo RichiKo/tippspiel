@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { PasswordStrengthMeterComponent } from '../password-strength-meter/password-strength-meter.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { MaterialModule } from '../../../material.module';
 import {
@@ -33,7 +34,13 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'ts-reset-password',
-  imports: [MaterialModule, ReactiveFormsModule, TranslateModule, RouterLink],
+  imports: [
+    MaterialModule,
+    ReactiveFormsModule,
+    TranslateModule,
+    RouterLink,
+    PasswordStrengthMeterComponent,
+  ],
   templateUrl: './reset-password.component.html',
   styleUrl: './reset-password.component.scss',
 })
