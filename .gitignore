@@ -8,3 +8,4 @@ dist/
 !**/.env.example
 postgres_data/
 .worktrees/
+.claude/*.local.md
