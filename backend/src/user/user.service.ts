@@ -32,10 +32,12 @@ export class UserService {
       );
     }
 
-    // alternative
-    // const newUser = new UserEntity();
-    // Object.assign(newUser, createUserDto);
-    const newUser = this.userRepository.create(createUserDto);
+    // Only these fields come from the request; role keeps its default (user).
+    const newUser = this.userRepository.create({
+      username: createUserDto.username,
+      email: createUserDto.email,
+      password: createUserDto.password,
+    });
 
     return await this.userRepository.save(newUser);
   }
@@ -57,7 +59,6 @@ export class UserService {
     if (updateUserDto.username) user.username = updateUserDto.username;
     if (updateUserDto.email) user.email = updateUserDto.email;
     if (updateUserDto.image !== undefined) user.image = updateUserDto.image;
-    if (updateUserDto.role) user.role = updateUserDto.role;
 
     // Only update password if provided
     if (updateUserDto.password) {
