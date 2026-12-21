@@ -13,6 +13,7 @@ import { RankingService } from './services/ranking.service';
 import { PersistingService } from '../auth/services/persisisting.service';
 import { Game } from './types/game.interface';
 import { Round } from './types/round.interface';
+import { Tip } from './types/tip.interface';
 import { TeamOrigin } from '../teams/types/team.interface';
 
 describe('ChampionshipDetailComponent', () => {
@@ -57,6 +58,18 @@ describe('ChampionshipDetailComponent', () => {
     isClosed: false,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
   };
+
+  const defaultUserTips: Tip[] = [
+    {
+      gameId: 'g1',
+      championshipId: 'champ-1',
+      userId: 1,
+      homeTeamGoals: 2,
+      awayTeamGoals: 1,
+      points: 3,
+      outcomeType: 'exact',
+    },
+  ];
 
   const defaultRounds: Round[] = [
     {
@@ -126,7 +139,7 @@ describe('ChampionshipDetailComponent', () => {
   const mockGameService = {
     getGamesByChampionship: jasmine
       .createSpy('getGamesByChampionship')
-      .and.returnValue(of([closedGame, openGame])),
+      .and.callFake(() => of([closedGame, openGame])),
     createGame: jasmine.createSpy('createGame').and.returnValue(of(closedGame)),
     updateGame: jasmine.createSpy('updateGame').and.returnValue(of(closedGame)),
     updateGameResult: jasmine
@@ -138,19 +151,7 @@ describe('ChampionshipDetailComponent', () => {
   const mockTipService = {
     getUserTipsForChampionship: jasmine
       .createSpy('getUserTipsForChampionship')
-      .and.returnValue(
-        of([
-          {
-            gameId: 'g1',
-            championshipId: 'champ-1',
-            userId: 1,
-            homeTeamGoals: 2,
-            awayTeamGoals: 1,
-            points: 3,
-            outcomeType: 'exact',
-          },
-        ]),
-      ),
+      .and.returnValue(of(defaultUserTips)),
     getTipsForGame: jasmine
       .createSpy('getTipsForGame')
       .and.callFake((gameId: string) =>
@@ -238,6 +239,8 @@ describe('ChampionshipDetailComponent', () => {
   beforeEach(async () => {
     queryParams = convertToParamMap({});
     mockRoundService.getRoundsByChampionship.and.returnValue(of(defaultRounds));
+    mockGameService.updateGameResult.and.returnValue(of(closedGame));
+    mockTipService.getUserTipsForChampionship.and.returnValue(of(defaultUserTips));
 
     await TestBed.configureTestingModule({
       imports: [ChampionshipDetailComponent, TranslateModule.forRoot()],
@@ -330,6 +333,48 @@ describe('ChampionshipDetailComponent', () => {
 
     expect(toggle).toBeTruthy();
     expect(toggle.disabled).toBeFalse();
+  });
+
+  it('should refresh My Games points after saving and correcting a result', () => {
+    const tip: Tip = {
+      gameId: openGame.id,
+      championshipId: 'champ-1',
+      userId: 1,
+      homeTeamGoals: 2,
+      awayTeamGoals: 1,
+      points: null,
+      outcomeType: null,
+    };
+    component.userTips.update((tips) => new Map(tips).set(tip.gameId, tip));
+
+    const finishedGame = { ...openGame, homeScore: 2, awayScore: 1, isClosed: true };
+    mockGameService.updateGameResult.and.returnValue(of(finishedGame));
+    mockTipService.getUserTipsForChampionship.and.returnValue(
+      of([...defaultUserTips, { ...tip, points: 3, outcomeType: 'exact' }]),
+    );
+
+    component.onEditGame(openGame);
+    component.onGameDialogConfirmed(finishedGame);
+    fixture.detectChanges();
+
+    const points = () => fixture.nativeElement.querySelector(
+      '[data-testid="view-my"] [data-game-id="g2"] .my-points',
+    ) as HTMLElement | null;
+
+    expect(points()?.textContent?.trim()).toMatch(/^3\s/);
+
+    const correctedGame = { ...finishedGame, homeScore: 3, awayScore: 2 };
+    mockGameService.updateGameResult.and.returnValue(of(correctedGame));
+    mockTipService.getUserTipsForChampionship.and.returnValue(
+      of([...defaultUserTips, { ...tip, points: 2, outcomeType: 'goalDiff' }]),
+    );
+
+    component.onEditGame(finishedGame);
+    component.onGameDialogConfirmed(correctedGame);
+    fixture.detectChanges();
+
+    expect(points()?.textContent?.trim()).toMatch(/^2\s/);
+    expect(component.selectedView()).toBe('myGames');
   });
 
   it('should group all predictions by calendar day and show the time only in each game card', () => {

@@ -723,6 +723,8 @@ export class ChampionshipDetailComponent implements OnDestroy {
                 this.games.set(sortedGames);
               }
 
+              this.loadUserTips();
+
               if (
                 finalGame.isClosed ||
                 new Date(finalGame.kickoffTime) <= new Date()
