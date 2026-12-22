@@ -169,6 +169,18 @@ describe('StandingsComponent', () => {
     ).toBeTruthy();
   });
 
+  it('refreshes standings when the app is resumed', () => {
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    spyOnProperty(window.navigator, 'onLine', 'get').and.returnValue(true);
+    const calls = mockRankingService.getStandings.calls.count();
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+    expect(mockRankingService.getStandings.calls.count()).toBe(calls + 1);
+    expect(component.selectedView()).toBe('standings');
+    expect(component.isLoading()).toBeFalse();
+  });
+
   it('does not expose the prize toggle for public championships', () => {
     expect(
       fixture.nativeElement.querySelector('.standings-mode-toggle'),

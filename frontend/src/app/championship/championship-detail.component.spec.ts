@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { ChampionshipDetailComponent } from './championship-detail.component';
 import { ChampionshipService } from '../dashboard/services/championship.service';
 import { RoundService } from './services/round.service';
@@ -11,6 +11,7 @@ import { TipService } from './services/tip.service';
 import { BonusService } from '../bonus/services/bonus.service';
 import { RankingService } from './services/ranking.service';
 import { PersistingService } from '../auth/services/persisisting.service';
+import { AppRefreshService } from '../shared/services/app-refresh.service';
 import { Game } from './types/game.interface';
 import { Round } from './types/round.interface';
 import { Tip } from './types/tip.interface';
@@ -19,6 +20,7 @@ import { TeamOrigin } from '../teams/types/team.interface';
 describe('ChampionshipDetailComponent', () => {
   let component: ChampionshipDetailComponent;
   let fixture: ComponentFixture<ChampionshipDetailComponent>;
+  let resumed: Subject<void>;
   let queryParams = convertToParamMap({});
 
   const createRound = (
@@ -70,6 +72,24 @@ describe('ChampionshipDetailComponent', () => {
       outcomeType: 'exact',
     },
   ];
+
+  const defaultGameTips = (gameId: string) => of<Tip[]>(
+    gameId === 'g2'
+      ? [{
+          gameId: 'g2',
+          championshipId: 'champ-1',
+          userId: 2,
+          homeTeamGoals: null,
+          awayTeamGoals: null,
+          points: 0,
+          outcomeType: 'notTipped',
+          user: { id: 2, username: 'Ivan', email: 'i@test.com' },
+        }]
+      : [{
+          ...defaultUserTips[0],
+          user: { id: 1, username: 'Richi', email: 'r@test.com' },
+        }],
+  );
 
   const defaultRounds: Round[] = [
     {
@@ -154,35 +174,7 @@ describe('ChampionshipDetailComponent', () => {
       .and.returnValue(of(defaultUserTips)),
     getTipsForGame: jasmine
       .createSpy('getTipsForGame')
-      .and.callFake((gameId: string) =>
-        of(
-          gameId === 'g2'
-            ? [
-                {
-                  gameId: 'g2',
-                  championshipId: 'champ-1',
-                  userId: 2,
-                  homeTeamGoals: null,
-                  awayTeamGoals: null,
-                  points: 0,
-                  outcomeType: 'notTipped',
-                  user: { id: 2, username: 'Ivan', email: 'i@test.com' },
-                },
-              ]
-            : [
-                {
-                  gameId: 'g1',
-                  championshipId: 'champ-1',
-                  userId: 1,
-                  homeTeamGoals: 2,
-                  awayTeamGoals: 1,
-                  points: 3,
-                  outcomeType: 'exact',
-                  user: { id: 1, username: 'Richi', email: 'r@test.com' },
-                },
-              ],
-        ),
-      ),
+      .and.callFake(defaultGameTips),
     createOrUpdateTip: jasmine.createSpy('createOrUpdateTip').and.returnValue(
       of({
         gameId: 'g1',
@@ -237,10 +229,13 @@ describe('ChampionshipDetailComponent', () => {
   };
 
   beforeEach(async () => {
+    resumed = new Subject<void>();
     queryParams = convertToParamMap({});
     mockRoundService.getRoundsByChampionship.and.returnValue(of(defaultRounds));
+    mockGameService.getGamesByChampionship.and.callFake(() => of([closedGame, openGame]));
     mockGameService.updateGameResult.and.returnValue(of(closedGame));
     mockTipService.getUserTipsForChampionship.and.returnValue(of(defaultUserTips));
+    mockTipService.getTipsForGame.and.callFake(defaultGameTips);
 
     await TestBed.configureTestingModule({
       imports: [ChampionshipDetailComponent, TranslateModule.forRoot()],
@@ -270,6 +265,7 @@ describe('ChampionshipDetailComponent', () => {
         { provide: BonusService, useValue: mockBonusService },
         { provide: RankingService, useValue: mockRankingService },
         { provide: PersistingService, useValue: mockPersistingService },
+        { provide: AppRefreshService, useValue: { resumed$: resumed } },
       ],
     }).compileComponents();
 
@@ -375,6 +371,63 @@ describe('ChampionshipDetailComponent', () => {
 
     expect(points()?.textContent?.trim()).toMatch(/^2\s/);
     expect(component.selectedView()).toBe('myGames');
+  });
+
+  it('refreshes game results and points on resume without changing the selected round or view', () => {
+    const finishedGame = { ...openGame, homeScore: 2, awayScore: 1, isClosed: true };
+    const evaluatedTip: Tip = { ...defaultUserTips[0], gameId: finishedGame.id };
+    const upcomingRound = createRound('r2', '2099-01-01', null);
+    mockRoundService.getRoundsByChampionship.and.returnValue(of([...defaultRounds, upcomingRound]));
+    mockGameService.getGamesByChampionship.and.returnValue(of([closedGame, finishedGame]));
+    mockTipService.getUserTipsForChampionship.and.returnValue(of([...defaultUserTips, evaluatedTip]));
+    mockTipService.getTipsForGame.and.callFake((gameId: string) =>
+      gameId === finishedGame.id ? of([evaluatedTip]) : defaultGameTips(gameId),
+    );
+
+    resumed.next();
+    fixture.detectChanges();
+
+    expect(component.selectedRound()?.id).toBe('r1');
+    expect(component.selectedView()).toBe('myGames');
+    expect(component.rounds()).toContain(upcomingRound);
+    expect(component.finishedGames().length).toBe(2);
+    expect(component.gameTips().get(finishedGame.id)?.[0].points).toBe(3);
+    expect(component.spieltagRankingRows().find((row) => row.userId === 1)?.total).toBe(6);
+    const points = fixture.nativeElement.querySelector(
+      '[data-testid="view-my"] [data-game-id="g2"] .my-points',
+    ) as HTMLElement | null;
+    expect(points?.textContent?.trim()).toMatch(/^3\s/);
+  });
+
+  it('retains the displayed results when a resume request fails', () => {
+    mockGameService.getGamesByChampionship.and.returnValue(throwError(() => new Error('offline')));
+    const games = component.games();
+    const tips = component.userTips();
+
+    resumed.next();
+    fixture.detectChanges();
+
+    expect(component.games()).toBe(games);
+    expect(component.userTips()).toBe(tips);
+    expect(component.error()).toBeNull();
+    expect(component.isLoading()).toBeFalse();
+  });
+
+  it('does not overwrite a manually selected round with an older refresh response', () => {
+    const delayedGames = new Subject<Game[]>();
+    mockGameService.getGamesByChampionship.and.returnValue(delayedGames);
+    resumed.next();
+
+    const nextRound = createRound('r2', '2099-01-01', null);
+    const nextGame = { ...openGame, id: 'g3', roundId: nextRound.id };
+    mockGameService.getGamesByChampionship.and.returnValue(of([nextGame]));
+    component.selectRound(nextRound);
+
+    delayedGames.next([closedGame]);
+    delayedGames.complete();
+
+    expect(component.selectedRound()?.id).toBe(nextRound.id);
+    expect(component.games().map((game) => game.id)).toEqual([nextGame.id]);
   });
 
   it('should group all predictions by calendar day and show the time only in each game card', () => {

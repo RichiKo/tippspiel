@@ -94,6 +94,18 @@ describe('DashboardComponent', () => {
     );
   });
 
+  it('reloads championships when the app returns to the foreground', () => {
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    spyOnProperty(window.navigator, 'onLine', 'get').and.returnValue(true);
+    const load = TestBed.inject(ChampionshipService).getAllChampionships as jasmine.Spy;
+    load.calls.reset();
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.isLoading()).toBeFalse();
+  });
+
   it('renders the archive button inside the dashboard card', () => {
     const hero = fixture.nativeElement.querySelector(
       '.dashboard-hero',

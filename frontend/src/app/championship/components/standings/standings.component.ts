@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { forkJoin, Subscription } from 'rxjs';
+import { catchError, EMPTY, exhaustMap, filter, forkJoin, Subscription } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
@@ -23,6 +23,7 @@ import {
 import { ChampionshipService } from '../../../dashboard/services/championship.service';
 import { RankingService } from '../../services/ranking.service';
 import { PersistingService } from '../../../auth/services/persisisting.service';
+import { AppRefreshService } from '../../../shared/services/app-refresh.service';
 import {
   UI_ICONS,
   UiBadgeComponent,
@@ -196,6 +197,22 @@ export class StandingsComponent {
       this.championshipId = id;
       this.loadData();
     });
+
+    inject(AppRefreshService).resumed$
+      .pipe(
+        filter(() => !!this.championshipId && !this.isLoading() && !this.isPrizeLoading()),
+        exhaustMap(() => forkJoin({
+          championship: this.championshipService.getChampionshipById(this.championshipId),
+          standings: this.rankingService.getStandings(this.championshipId),
+        }).pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ championship, standings }) => {
+        this.championship.set(championship);
+        this.bonusColumns.set(standings.bonusColumns ?? []);
+        this.standings.set(standings.standings);
+        this.error.set(null);
+      });
   }
 
   loadData(): void {

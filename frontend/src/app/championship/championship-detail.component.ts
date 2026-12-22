@@ -8,6 +8,7 @@ import {
   DestroyRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, forkJoin, map, merge, Observable, of, Subscription, switchMap, tap } from 'rxjs';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
@@ -27,7 +28,9 @@ import { RoundService } from './services/round.service';
 import { GameService } from './services/game.service';
 import { TipService } from './services/tip.service';
 import { RankingService } from './services/ranking.service';
+import { Ranking } from './types/ranking.interface';
 import { PersistingService } from '../auth/services/persisisting.service';
+import { AppRefreshService } from '../shared/services/app-refresh.service';
 import { GameCardComponent } from './components/game-card/game-card.component';
 import { RoundDialogComponent } from './components/round-dialog/round-dialog.component';
 import { GameDialogComponent } from './components/game-dialog/game-dialog.component';
@@ -50,6 +53,12 @@ import {
   UiBadgeComponent,
   UiButtonComponent,
 } from '../ui-lib/public-api';
+
+interface RoundGameData {
+  games: Game[];
+  userTips: Map<string, Tip>;
+  gameTips: Map<string, Tip[]>;
+}
 
 @Component({
   selector: 'app-championship-detail',
@@ -84,6 +93,8 @@ export class ChampionshipDetailComponent implements OnDestroy {
   private readonly bonusService = inject(BonusService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private roundRequest: Subscription | null = null;
+  private refreshRequest: Subscription | null = null;
 
   championship = signal<Championship | null>(null);
   rounds = signal<Round[]>([]);
@@ -224,6 +235,9 @@ export class ChampionshipDetailComponent implements OnDestroy {
       const requested = this.rounds().find(round => round.id === params.get('roundId'));
       if (requested && requested.id !== this.selectedRound()?.id) this.selectRound(requested);
     });
+    inject(AppRefreshService).resumed$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshCurrentRound());
   }
 
   private resetScrollPositionOnEntry(): void {
@@ -429,6 +443,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
         if (initialRound) {
           this.selectRound(initialRound);
         } else {
+          this.roundRequest?.unsubscribe();
           this.selectedRound.set(null);
           this.games.set([]);
           this.userTips.set(new Map());
@@ -446,6 +461,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   }
 
   selectRound(round: Round) {
+    this.refreshRequest?.unsubscribe();
     this.selectedRound.set(round);
     this.loadGames(round.id);
   }
@@ -459,20 +475,30 @@ export class ChampionshipDetailComponent implements OnDestroy {
   }
 
   private loadGames(roundId: string) {
-    this.gameService
+    this.roundRequest?.unsubscribe();
+    this.roundRequest = this.gameService
       .getGamesByChampionship(this.championshipId, { roundId })
-      .subscribe({
-        next: (data) => {
-          const hydratedGames = this.hydrateGamesWithTeams(data);
-          const sortedGames = hydratedGames.sort(
-            (a, b) =>
-              new Date(a.kickoffTime).getTime() -
-              new Date(b.kickoffTime).getTime(),
+      .pipe(
+        switchMap((games) => {
+          this.games.set(this.sortGames(games));
+
+          const userTips = this.getUserTips().pipe(
+            tap((tips) => this.userTips.set(tips)),
+            catchError(() => EMPTY),
           );
-          this.games.set(sortedGames);
-          this.loadUserTips();
-          this.loadTipsForStartedGames();
-        },
+          const gameTips = this.getStartedGames(games).map((game) =>
+            this.tipService.getTipsForGame(game.id).pipe(
+              tap((tips) => {
+                this.gameTips.update((current) => new Map(current).set(game.id, tips));
+              }),
+              catchError(() => EMPTY),
+            ),
+          );
+          return merge(userTips, ...gameTips);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
         error: () => {
           this.error.set(
             this.translate.instant('championship.detail.errors.loadGames'),
@@ -481,38 +507,108 @@ export class ChampionshipDetailComponent implements OnDestroy {
       });
   }
 
-  private loadTipsForStartedGames() {
-    const games = this.games();
-    const now = new Date();
+  private refreshCurrentRound(): void {
+    if (
+      this.isLoading() ||
+      this.roundRequest?.closed === false ||
+      this.refreshRequest?.closed === false ||
+      this.showGameDialog() ||
+      this.showRoundDialog() ||
+      this.showDeleteConfirm()
+    ) {
+      return;
+    }
 
-    const startedGames = games.filter(
-      (g) => g.isClosed || new Date(g.kickoffTime) <= now,
-    );
+    this.refreshRequest = forkJoin({
+      championship: this.championshipService.getChampionshipById(this.championshipId),
+      rounds: this.roundService.getRoundsByChampionship(this.championshipId),
+      rankings: this.rankingService.getRankingByChampionship(this.championshipId),
+    })
+      .pipe(
+        switchMap(({ championship, rounds, rankings }) => {
+          const selectedRound =
+            rounds.find((round) => round.id === this.selectedRound()?.id) ??
+            this.pickInitialRound(rounds);
+          const data = selectedRound
+            ? this.getRoundGameData(selectedRound.id)
+            : of<RoundGameData>({
+                games: [],
+                userTips: new Map(),
+                gameTips: new Map(),
+              });
 
-    startedGames.forEach((game) => {
-      this.tipService.getTipsForGame(game.id).subscribe({
-        next: (tips) => {
-          const currentTips = this.gameTips();
-          currentTips.set(game.id, tips);
-          this.gameTips.set(new Map(currentTips));
+          return data.pipe(
+            map((gameData) => ({ championship, rounds, rankings, selectedRound, gameData })),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ championship, rounds, rankings, selectedRound, gameData }) => {
+          this.championship.set(championship);
+          this.rounds.set(rounds);
+          this.selectedRound.set(selectedRound);
+          this.rankingParticipants.set(this.mapRankingParticipants(rankings));
+          this.setRoundGameData(gameData);
+          this.error.set(null);
         },
         error: () => {},
       });
-    });
+  }
+
+  private getRoundGameData(roundId: string): Observable<RoundGameData> {
+    return this.gameService
+      .getGamesByChampionship(this.championshipId, { roundId })
+      .pipe(
+        switchMap((games) => {
+          const gameTipRequests = this.getStartedGames(games).map((game) =>
+            this.tipService.getTipsForGame(game.id).pipe(
+              map((tips) => [game.id, tips] as const),
+            ),
+          );
+
+          return forkJoin({
+            games: of(games),
+            userTips: this.getUserTips(),
+            gameTips: gameTipRequests.length > 0
+              ? forkJoin(gameTipRequests).pipe(map((entries) => new Map(entries)))
+              : of(new Map<string, Tip[]>()),
+          });
+        }),
+      );
+  }
+
+  private getStartedGames(games: Game[]): Game[] {
+    const now = new Date();
+    return games.filter((game) => game.isClosed || new Date(game.kickoffTime) <= now);
+  }
+
+  private sortGames(games: Game[]): Game[] {
+    return this.hydrateGamesWithTeams(games).slice().sort(
+      (a, b) => new Date(a.kickoffTime).getTime() - new Date(b.kickoffTime).getTime(),
+    );
+  }
+
+  private setRoundGameData(data: RoundGameData): void {
+    this.games.set(this.sortGames(data.games));
+    this.userTips.set(data.userTips);
+    this.gameTips.set(data.gameTips);
+  }
+
+  private getUserTips(): Observable<Map<string, Tip>> {
+    const userId = this.currentUser()?.id;
+    if (!userId) return of(new Map());
+
+    return this.tipService
+      .getUserTipsForChampionship(userId.toString(), this.championshipId)
+      .pipe(map((tips) => new Map(tips.map((tip) => [tip.gameId, tip]))));
   }
 
   private loadUserTips() {
-    const userId = this.currentUser()?.id;
-    if (!userId) return;
-
-    this.tipService
-      .getUserTipsForChampionship(userId.toString(), this.championshipId)
+    this.getUserTips()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (tips) => {
-          const tipsMap = new Map<string, Tip>();
-          tips.forEach((tip) => tipsMap.set(tip.gameId, tip));
-          this.userTips.set(tipsMap);
-        },
+        next: (tips) => this.userTips.set(tips),
         error: () => {},
       });
   }
@@ -522,16 +618,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
       .getRankingByChampionship(this.championshipId)
       .subscribe({
         next: (rankings) => {
-          const map = new Map<number, RankingParticipant>();
-          for (const ranking of rankings) {
-            if (!map.has(ranking.userId)) {
-              map.set(ranking.userId, {
-                userId: ranking.userId,
-                username: ranking.user.username,
-              });
-            }
-          }
-          this.rankingParticipants.set(Array.from(map.values()));
+          this.rankingParticipants.set(this.mapRankingParticipants(rankings));
         },
         error: () => {
           this.rankingParticipants.set([]);
@@ -539,9 +626,24 @@ export class ChampionshipDetailComponent implements OnDestroy {
       });
   }
 
+  private mapRankingParticipants(rankings: Ranking[]): RankingParticipant[] {
+    const participants = new Map<number, RankingParticipant>();
+    for (const ranking of rankings) {
+      if (!participants.has(ranking.userId)) {
+        participants.set(ranking.userId, {
+          userId: ranking.userId,
+          username: ranking.user.username,
+        });
+      }
+    }
+    return Array.from(participants.values());
+  }
+
   onTipChanged(tip: CreateTipDto) {
+    this.refreshRequest?.unsubscribe();
     this.tipService.createOrUpdateTip(tip).subscribe({
       next: (savedTip) => {
+        this.refreshRequest?.unsubscribe();
         const currentTips = this.userTips();
         currentTips.set(tip.gameId, savedTip);
         this.userTips.set(new Map(currentTips));
@@ -555,6 +657,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   }
 
   onCreateRound() {
+    this.refreshRequest?.unsubscribe();
     this.roundInDialog.set(null);
     this.showRoundDialog.set(true);
   }
@@ -569,11 +672,13 @@ export class ChampionshipDetailComponent implements OnDestroy {
       return;
     }
 
+    this.refreshRequest?.unsubscribe();
     this.roundInDialog.set(round);
     this.showRoundDialog.set(true);
   }
 
   onRoundDialogConfirmed(dto: CreateRoundDto) {
+    this.refreshRequest?.unsubscribe();
     const roundToEdit = this.roundInDialog();
 
     if (roundToEdit) {
@@ -626,6 +731,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   }
 
   onRoundDialogDeleted(): void {
+    this.refreshRequest?.unsubscribe();
     const roundToDelete = this.roundInDialog();
     if (!roundToDelete) {
       this.showRoundDialog.set(false);
@@ -655,6 +761,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
           if (nextRound) {
             this.loadGames(nextRound.id);
           } else {
+            this.roundRequest?.unsubscribe();
             this.games.set([]);
             this.userTips.set(new Map());
             this.gameTips.set(new Map());
@@ -682,6 +789,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   onAddGame() {
     const round = this.selectedRound();
     if (!round) return;
+    this.refreshRequest?.unsubscribe();
     this.selectedGame.set(null);
     this.showGameDialog.set(true);
   }
@@ -689,6 +797,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   onGameDialogConfirmed(dto: any) {
     const round = this.selectedRound();
     if (!round) return;
+    this.refreshRequest?.unsubscribe();
 
     const gameId = this.selectedGame()?.id;
 
@@ -788,11 +897,13 @@ export class ChampionshipDetailComponent implements OnDestroy {
   }
 
   onEditGame(game: Game) {
+    this.refreshRequest?.unsubscribe();
     this.selectedGame.set(game);
     this.showGameDialog.set(true);
   }
 
   onDeleteGameClick(gameId: string) {
+    this.refreshRequest?.unsubscribe();
     this.gameToDelete.set(gameId);
     this.showDeleteConfirm.set(true);
   }
@@ -800,6 +911,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   onDeleteGameConfirmed() {
     const gameId = this.gameToDelete();
     if (!gameId) return;
+    this.refreshRequest?.unsubscribe();
 
     this.gameService.deleteGame(gameId).subscribe({
       next: () => {

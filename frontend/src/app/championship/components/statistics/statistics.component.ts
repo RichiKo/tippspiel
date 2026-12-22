@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   ViewChild,
@@ -9,6 +10,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
@@ -21,6 +24,7 @@ import {
 } from '../../types/ranking.interface';
 import { ChampionshipService } from '../../../dashboard/services/championship.service';
 import { RankingService } from '../../services/ranking.service';
+import { AppRefreshService } from '../../../shared/services/app-refresh.service';
 import {
   UI_ICONS,
   UiBadgeComponent,
@@ -60,6 +64,9 @@ export class StatisticsComponent implements OnDestroy {
   private readonly championshipService = inject(ChampionshipService);
   private readonly rankingService = inject(RankingService);
   private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private statisticsRequest: Subscription | null = null;
+  private championshipRequest: Subscription | null = null;
 
   championship = signal<Championship | null>(null);
   statisticsMode = signal<StatisticsMode>('user');
@@ -284,6 +291,12 @@ export class StatisticsComponent implements OnDestroy {
       this.championshipId = id;
       this.loadData();
     });
+
+    inject(AppRefreshService).resumed$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.championshipId && !this.isLoading()) this.loadData(true);
+      });
   }
 
   ngOnDestroy(): void {
@@ -291,26 +304,29 @@ export class StatisticsComponent implements OnDestroy {
     this.destroyRoundTrendChart();
   }
 
-  loadData(): void {
-    this.isLoading.set(true);
-    this.error.set(null);
-    this.loadChampionship();
-    this.loadStatisticsForCurrentMode();
+  loadData(background = false): void {
+    this.loadChampionship(background);
+    this.loadStatisticsForCurrentMode(background);
   }
 
-  loadChampionship(): void {
-    this.championshipService.getChampionshipById(this.championshipId).subscribe({
-      next: (championship) => {
-        this.championship.set(championship);
-      },
-      error: () => {
-        this.error.set(
-          this.translate.instant(
-            'championship.statistics.errors.loadChampionship',
-          ),
-        );
-      },
-    });
+  loadChampionship(background = false): void {
+    this.championshipRequest?.unsubscribe();
+    this.championshipRequest = this.championshipService
+      .getChampionshipById(this.championshipId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (championship) => {
+          this.championship.set(championship);
+        },
+        error: () => {
+          if (background) return;
+          this.error.set(
+            this.translate.instant(
+              'championship.statistics.errors.loadChampionship',
+            ),
+          );
+        },
+      });
   }
 
   setStatisticsMode(mode: StatisticsMode): void {
@@ -322,56 +338,69 @@ export class StatisticsComponent implements OnDestroy {
     this.loadStatisticsForCurrentMode();
   }
 
-  private loadStatisticsForCurrentMode(): void {
-    this.isLoading.set(true);
-    this.error.set(null);
+  private loadStatisticsForCurrentMode(background = false): void {
+    this.statisticsRequest?.unsubscribe();
+    if (!background) {
+      this.isLoading.set(true);
+      this.error.set(null);
+    }
 
     if (this.statisticsMode() === 'user') {
-      this.loadUserStatistics();
+      this.loadUserStatistics(background);
       return;
     }
 
-    this.loadChampionshipStatistics();
+    this.loadChampionshipStatistics(background);
   }
 
-  private loadUserStatistics(): void {
-    this.rankingService.getMyStatistics(this.championshipId).subscribe({
-      next: (statistics) => {
-        this.statistics.set(statistics);
-        this.championshipStatistics.set(null);
-        this.isLoading.set(false);
-        this.renderDistributionChart();
-        this.renderRoundTrendChart();
-      },
-      error: () => {
-        this.error.set(
-          this.translate.instant('championship.statistics.errors.loadStatistics'),
-        );
-        this.isLoading.set(false);
-        this.destroyDistributionChart();
-        this.destroyRoundTrendChart();
-      },
-    });
+  private loadUserStatistics(background: boolean): void {
+    this.statisticsRequest = this.rankingService
+      .getMyStatistics(this.championshipId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (statistics) => {
+          this.statistics.set(statistics);
+          this.championshipStatistics.set(null);
+          if (background) this.error.set(null);
+          this.isLoading.set(false);
+          this.renderDistributionChart();
+          this.renderRoundTrendChart();
+        },
+        error: () => {
+          if (background) return;
+          this.error.set(
+            this.translate.instant('championship.statistics.errors.loadStatistics'),
+          );
+          this.isLoading.set(false);
+          this.destroyDistributionChart();
+          this.destroyRoundTrendChart();
+        },
+      });
   }
 
-  private loadChampionshipStatistics(): void {
-    this.rankingService.getChampionshipStatistics(this.championshipId).subscribe({
-      next: (statistics) => {
-        this.championshipStatistics.set(statistics);
-        this.statistics.set(null);
-        this.isLoading.set(false);
-        this.renderDistributionChart();
-        this.renderRoundTrendChart();
-      },
-      error: () => {
-        this.error.set(
-          this.translate.instant('championship.statistics.errors.loadStatistics'),
-        );
-        this.isLoading.set(false);
-        this.destroyDistributionChart();
-        this.destroyRoundTrendChart();
-      },
-    });
+  private loadChampionshipStatistics(background: boolean): void {
+    this.statisticsRequest = this.rankingService
+      .getChampionshipStatistics(this.championshipId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (statistics) => {
+          this.championshipStatistics.set(statistics);
+          this.statistics.set(null);
+          if (background) this.error.set(null);
+          this.isLoading.set(false);
+          this.renderDistributionChart();
+          this.renderRoundTrendChart();
+        },
+        error: () => {
+          if (background) return;
+          this.error.set(
+            this.translate.instant('championship.statistics.errors.loadStatistics'),
+          );
+          this.isLoading.set(false);
+          this.destroyDistributionChart();
+          this.destroyRoundTrendChart();
+        },
+      });
   }
 
   formatPercent(ratio: number): string {

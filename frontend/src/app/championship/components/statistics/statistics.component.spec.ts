@@ -202,6 +202,22 @@ describe('StatisticsComponent', () => {
     fixture.detectChanges();
   });
 
+  it('refreshes the selected statistics mode when the app is resumed', () => {
+    component.setStatisticsMode('championship');
+    fixture.detectChanges();
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    spyOnProperty(window.navigator, 'onLine', 'get').and.returnValue(true);
+    const aggregateCalls = mockRankingService.getChampionshipStatistics.calls.count();
+    const userCalls = mockRankingService.getMyStatistics.calls.count();
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+    expect(mockRankingService.getChampionshipStatistics.calls.count()).toBe(aggregateCalls + 1);
+    expect(mockRankingService.getMyStatistics.calls.count()).toBe(userCalls);
+    expect(component.statisticsMode()).toBe('championship');
+    expect(component.isLoading()).toBeFalse();
+  });
+
   it('should render statistics summary values', () => {
     expect(component).toBeTruthy();
 

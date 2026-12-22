@@ -2,10 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, exhaustMap, filter, forkJoin } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
@@ -16,6 +19,7 @@ import { ChampionshipService } from '../../../dashboard/services/championship.se
 import { RankingService } from '../../services/ranking.service';
 import { GameService } from '../../services/game.service';
 import { PersistingService } from '../../../auth/services/persisisting.service';
+import { AppRefreshService } from '../../../shared/services/app-refresh.service';
 import {
   UI_ICONS,
   UiBadgeComponent,
@@ -105,6 +109,24 @@ export class RankingComponent {
       this.championshipId = id;
       this.loadData();
     });
+
+    inject(AppRefreshService).resumed$
+      .pipe(
+        filter(() => !!this.championshipId && !this.isLoading()),
+        exhaustMap(() => forkJoin({
+          championship: this.championshipService.getChampionshipById(this.championshipId),
+          rankings: this.rankingService.getRankingByChampionship(this.championshipId),
+          games: this.gameService.getGamesByChampionship(this.championshipId),
+        }).pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe(({ championship, rankings, games }) => {
+        this.championship.set(championship);
+        this.rankings.set(rankings);
+        this.totalGames.set(games.length);
+        this.closedGames.set(games.filter((game) => game.isClosed).length);
+        this.error.set(null);
+      });
   }
 
   loadData(): void {

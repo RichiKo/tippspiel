@@ -144,6 +144,19 @@ describe('RankingComponent', () => {
     expect(gamesInfo.textContent).toContain('2 von 3 Spielen ausgewertet');
   });
 
+  it('refreshes the rankings and game count when the app is resumed', () => {
+    spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible');
+    spyOnProperty(window.navigator, 'onLine', 'get').and.returnValue(true);
+    const rankingCalls = mockRankingService.getRankingByChampionship.calls.count();
+    const gameCalls = mockGameService.getGamesByChampionship.calls.count();
+
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+
+    expect(mockRankingService.getRankingByChampionship.calls.count()).toBe(rankingCalls + 1);
+    expect(mockGameService.getGamesByChampionship.calls.count()).toBe(gameCalls + 1);
+    expect(component.isLoading()).toBeFalse();
+  });
+
   it('should keep current user row first and mark it', () => {
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
     expect(rows.length).toBe(2);
