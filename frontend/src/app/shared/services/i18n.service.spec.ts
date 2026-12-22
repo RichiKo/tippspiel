@@ -84,7 +84,7 @@ describe('App translation loader', () => {
       ukrainianRequests.every(
         (request) =>
           request.request.urlWithParams ===
-          './assets/i18n/uk.json?v=20261222-legal-pages',
+          './assets/i18n/uk.json?v=20261222-statistics-leaders-forgotten',
       ),
     ).toBeTrue();
     expect(requests.every((request) => !request.request.url.includes('/de.json'))).toBeTrue();

@@ -182,6 +182,14 @@ describe('StatisticsComponent', () => {
             rounds: {
               notAvailable: 'Keine Daten',
             },
+            participantLeaders: {
+              title: 'Beste Statistiken',
+              exactHits: 'Meiste exakte Tipps',
+              goalDiffHits: 'Meiste richtige Tordifferenzen',
+              tendencyHits: 'Meiste richtige Tendenzen',
+              missedMatches: 'Meiste vergessene Tipps',
+              empty: 'Keine',
+            },
             mostResultativeGame: {
               title: 'Meist resultatives Spiel',
               totalPoints: 'Gesamtpunkte',
@@ -285,6 +293,83 @@ describe('StatisticsComponent', () => {
     expect(text).toContain('62');
     expect(text).toContain('Round 1');
     expect(text).toContain('Round 2');
+  });
+
+  it('shows every tied leader and the highest count in each championship category', () => {
+    const buildParticipant = (
+      userId: number,
+      username: string,
+      exact: number,
+      goalDiff: number,
+      tendency: number,
+      missed: number,
+    ) => ({
+      place: userId,
+      userId,
+      username,
+      totalPoints: exact * 3 + goalDiff * 2 + tendency,
+      participatedMatches: 10 - missed,
+      missedMatches: missed,
+      pointsDistribution: {
+        threePoints: { count: exact, ratio: exact / 10 },
+        twoPoints: { count: goalDiff, ratio: goalDiff / 10 },
+        onePoint: { count: tendency, ratio: tendency / 10 },
+        zeroPoints: { count: 10 - exact - goalDiff - tendency, ratio: (10 - exact - goalDiff - tendency) / 10 },
+      },
+    });
+    mockRankingService.getChampionshipStatistics.and.returnValue(of({
+      ...defaultRoundStatistics,
+      playedMatches: 10,
+      participants: [
+        buildParticipant(1, 'Dima', 3, 1, 2, 4),
+        buildParticipant(2, 'Igor', 1, 2, 2, 4),
+        buildParticipant(3, 'Alex', 3, 2, 1, 4),
+        buildParticipant(4, 'Viktor', 1, 1, 1, 0),
+      ],
+    }));
+    component.setStatisticsMode('championship');
+    fixture.detectChanges();
+
+    const leaders = component.participantLeaders();
+    expect(leaders.map((leader) => leader.count)).toEqual([3, 2, 2, 4]);
+    expect(leaders.map((leader) => leader.participants.map((participant) => participant.username)))
+      .toEqual([['Alex', 'Dima'], ['Alex', 'Igor'], ['Dima', 'Igor'], ['Alex', 'Dima', 'Igor']]);
+
+    const rows = Array.from(fixture.nativeElement.querySelectorAll('.participant-leader')) as HTMLElement[];
+    expect(rows.length).toBe(4);
+    expect(rows[0].textContent).toContain('Meiste exakte Tipps');
+    expect(Array.from(rows[0].querySelectorAll('li')).map((item) => item.textContent?.trim())).toEqual(['Alex', 'Dima']);
+    expect(rows[3].textContent).toContain('Meiste vergessene Tipps');
+    expect(rows[3].querySelector('ui-badge')?.textContent?.trim()).toBe('4');
+
+    const resultativeCategories = ['exact', 'difference', 'tendency'];
+    resultativeCategories.forEach((category, index) => {
+      const reference = fixture.nativeElement.querySelector(`.resultative-breakdown-item--${category}`) as HTMLElement;
+      expect(rows[index].classList).toContain(`participant-leader--${category}`);
+      expect(getComputedStyle(rows[index]).backgroundColor).toBe(getComputedStyle(reference).backgroundColor);
+      expect(getComputedStyle(rows[index]).borderTopColor).toBe(getComputedStyle(reference).borderTopColor);
+      expect(rows[3].classList).not.toContain(`participant-leader--${category}`);
+    });
+  });
+
+  it('shows Keine for a zero maximum and does not render the card before any completed match', () => {
+    expect(fixture.nativeElement.querySelector('.participant-leaders-card')).toBeNull();
+
+    component.setStatisticsMode('championship');
+    fixture.detectChanges();
+
+    const rows = Array.from(fixture.nativeElement.querySelectorAll('.participant-leader')) as HTMLElement[];
+    expect(rows.length).toBe(4);
+    expect(rows[3].querySelector('.participant-leader-empty')?.textContent?.trim()).toBe('Keine');
+    expect(rows[3].querySelector('ui-badge')).toBeNull();
+    expect(rows[3].querySelector('li')).toBeNull();
+
+    mockRankingService.getChampionshipStatistics.and.returnValue(
+      of({ ...defaultRoundStatistics, playedMatches: 0 }),
+    );
+    component.loadData();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.participant-leaders-card')).toBeNull();
   });
 
   it('should render the most resultative game only in championship mode', () => {

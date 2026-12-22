@@ -833,6 +833,14 @@
         "pointsLabel": "{{points}} балів",
         "notAvailable": "Ще немає оцінених матчів."
       },
+      "participantLeaders": {
+        "title": "Найкращі показники",
+        "exactHits": "Найбільше точних прогнозів",
+        "goalDiffHits": "Найбільше різниць",
+        "tendencyHits": "Найбільше тенденцій",
+        "missedMatches": "Найбільше забутих прогнозів",
+        "empty": "Немає"
+      },
       "mostResultativeGame": {
         "title": "Найрезультативніший матч",
         "totalPoints": "Загальна сума балів учасників",

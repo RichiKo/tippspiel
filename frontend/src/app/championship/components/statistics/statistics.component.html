@@ -306,7 +306,10 @@
         }
       } @else {
         @if (championshipStatistics(); as roundStats) {
-          <div class="statistics-grid">
+          <div
+            class="statistics-grid"
+            [class.statistics-grid--with-leaders]="participantLeaders().length > 0"
+          >
             <ui-card variant="default" padding="md" class="summary-card">
               <h3>{{ "championship.statistics.roundMode.summary.title" | translate }}</h3>
               <dl class="summary-list">
@@ -407,6 +410,36 @@
                 </div>
               </dl>
             </ui-card>
+
+            @if (participantLeaders().length > 0) {
+              <ui-card variant="default" padding="md" class="participant-leaders-card">
+                <h3>{{ "championship.statistics.participantLeaders.title" | translate }}</h3>
+                <dl class="participant-leaders-list">
+                  @for (leader of participantLeaders(); track leader.labelKey) {
+                    <div
+                      class="participant-leader"
+                      [class.participant-leader--exact]="leader.tone === 'success'"
+                      [class.participant-leader--difference]="leader.tone === 'info'"
+                      [class.participant-leader--tendency]="leader.tone === 'warning'"
+                    >
+                      <dt>{{ leader.labelKey | translate }}</dt>
+                      <dd>
+                        @if (leader.count > 0) {
+                          <ul class="participant-leader-names">
+                            @for (participant of leader.participants; track participant.userId) {
+                              <li>{{ participant.username }}</li>
+                            }
+                          </ul>
+                          <ui-badge [tone]="leader.tone" appearance="soft">{{ leader.count }}</ui-badge>
+                        } @else {
+                          <span class="participant-leader-empty">{{ "championship.statistics.participantLeaders.empty" | translate }}</span>
+                        }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </ui-card>
+            }
 
             <ui-card
               variant="default"

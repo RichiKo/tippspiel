@@ -833,6 +833,14 @@
         "pointsLabel": "{{points}} Punkte",
         "notAvailable": "Noch keine ausgewerteten Spiele vorhanden."
       },
+      "participantLeaders": {
+        "title": "Beste Statistiken",
+        "exactHits": "Meiste exakte Tipps",
+        "goalDiffHits": "Meiste richtige Tordifferenzen",
+        "tendencyHits": "Meiste richtige Tendenzen",
+        "missedMatches": "Meiste vergessene Tipps",
+        "empty": "Keine"
+      },
       "mostResultativeGame": {
         "title": "Meist resultatives Spiel",
         "totalPoints": "Gesamtpunkte aller Teilnehmer",

@@ -20,6 +20,7 @@ import { Championship } from '../../../dashboard/types/championship.interface';
 import {
   ChampionshipAggregateStatistics,
   ChampionshipStatistics,
+  ChampionshipStatisticsParticipant,
   PointsBucket,
 } from '../../types/ranking.interface';
 import { ChampionshipService } from '../../../dashboard/services/championship.service';
@@ -39,6 +40,13 @@ interface DistributionItem {
   labelKey: string;
   tone: UiBadgeTone;
   bucket: PointsBucket;
+}
+
+interface ParticipantLeaderItem {
+  labelKey: string;
+  tone: UiBadgeTone;
+  count: number;
+  participants: ChampionshipStatisticsParticipant[];
 }
 
 type StatisticsMode = 'user' | 'championship';
@@ -188,6 +196,54 @@ export class StatisticsComponent implements OnDestroy {
     }
 
     return this.buildDistributionItems(distribution);
+  });
+
+  readonly participantLeaders = computed<ParticipantLeaderItem[]>(() => {
+    const stats = this.championshipStatistics();
+    if (!stats || stats.playedMatches === 0 || stats.participants.length === 0) {
+      return [];
+    }
+
+    const categories: {
+      labelKey: string;
+      tone: UiBadgeTone;
+      getCount: (participant: ChampionshipStatisticsParticipant) => number;
+    }[] = [
+      {
+        labelKey: 'championship.statistics.participantLeaders.exactHits',
+        tone: 'success',
+        getCount: (participant) => participant.pointsDistribution.threePoints.count,
+      },
+      {
+        labelKey: 'championship.statistics.participantLeaders.goalDiffHits',
+        tone: 'info',
+        getCount: (participant) => participant.pointsDistribution.twoPoints.count,
+      },
+      {
+        labelKey: 'championship.statistics.participantLeaders.tendencyHits',
+        tone: 'warning',
+        getCount: (participant) => participant.pointsDistribution.onePoint.count,
+      },
+      {
+        labelKey: 'championship.statistics.participantLeaders.missedMatches',
+        tone: 'danger',
+        getCount: (participant) => participant.missedMatches,
+      },
+    ];
+
+    return categories.map(({ labelKey, tone, getCount }) => {
+      const count = stats.participants.reduce(
+        (maximum, participant) => Math.max(maximum, getCount(participant)),
+        0,
+      );
+      const participants = count > 0
+        ? stats.participants
+            .filter((participant) => getCount(participant) === count)
+            .sort((a, b) => a.username.localeCompare(b.username, 'uk'))
+        : [];
+
+      return { labelKey, tone, count, participants };
+    });
   });
 
   readonly roundTotalPointsAllUsers = computed(() => {
