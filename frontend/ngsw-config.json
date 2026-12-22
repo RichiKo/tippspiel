@@ -12,7 +12,9 @@
           "/*.js",
           "/manifest.webmanifest",
           "/assets/branding/favicon-*.png",
-          "/assets/branding/tippsliga-logo-mark.png"
+          "/assets/branding/tippsliga-logo-mark.png",
+          "/assets/fonts/fonts.css",
+          "/assets/fonts/*.woff2"
         ]
       }
     }

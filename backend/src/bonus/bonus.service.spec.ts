@@ -8,6 +8,7 @@ import { BonusEvaluationEntity } from './bonus-evaluation.entity';
 import { ChampionshipEntity } from '../championship/championship.entity';
 import { TeamEntity } from '../team/team.entity';
 import { RankingService } from '../ranking/ranking.service';
+import { MembershipEntity } from '../membership/membership.entity';
 import { BonusRuleType } from './bonus-rule-type.enum';
 import { BonusRuleStatus } from './bonus-rule-status.enum';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
@@ -54,6 +55,8 @@ describe('BonusService', () => {
     findOne: jest.fn(),
   };
 
+  const mockMembershipRepository = { findOne: jest.fn() };
+
   const mockRankingService = {
     recalculateForChampionship: jest.fn(),
   };
@@ -62,6 +65,10 @@ describe('BonusService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BonusService,
+        {
+          provide: getRepositoryToken(MembershipEntity),
+          useValue: mockMembershipRepository,
+        },
         {
           provide: getRepositoryToken(BonusRuleEntity),
           useValue: mockBonusRuleRepository,
@@ -98,6 +105,31 @@ describe('BonusService', () => {
     championshipRepository = module.get(getRepositoryToken(ChampionshipEntity));
     teamRepository = module.get(getRepositoryToken(TeamEntity));
     rankingService = module.get<RankingService>(RankingService);
+  });
+
+  it('only shares bonus picks with participants and excludes email', async () => {
+    mockBonusRuleRepository.findOne.mockResolvedValue({
+      championshipId: 'champ-1',
+      deadline: new Date(0),
+    });
+    mockMembershipRepository.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'member-1' });
+    mockBonusPickRepository.find.mockResolvedValue([
+      {
+        user: {
+          id: 1,
+          username: 'Anna',
+          email: 'private@example.test',
+          image: '',
+        },
+      },
+    ]);
+    await expect(service.getAllPicks('rule-1', 99)).rejects.toThrow(
+      'not an active participant',
+    );
+    const picks = await service.getAllPicks('rule-1', 1);
+    expect(picks[0].user).toEqual({ id: 1, username: 'Anna', image: '' });
   });
 
   afterEach(() => {
@@ -382,7 +414,9 @@ describe('BonusService', () => {
       };
 
       mockBonusRuleRepository.findOne.mockResolvedValue(bonusRule);
-      mockBonusPickRepository.find.mockResolvedValue([{ userId: 1, teamId: 'team-a' }]);
+      mockBonusPickRepository.find.mockResolvedValue([
+        { userId: 1, teamId: 'team-a' },
+      ]);
       mockBonusEvaluationRepository.find.mockResolvedValue([]);
 
       await expect(

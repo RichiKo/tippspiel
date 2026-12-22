@@ -1,3 +1,4 @@
+import { UserRole } from '../user/user-rolle.enum';
 import { RankingService } from './ranking.service';
 import { MembershipStatus } from '../membership/membership-status.enum';
 import { TipOutcome } from '../tip/tip-outcome.enum';
@@ -95,7 +96,10 @@ describe('RankingService', () => {
       .mockResolvedValue(undefined);
     rankingRepository.find.mockResolvedValue([]);
 
-    await service.findByChampionship('champ-1');
+    await service.findByChampionship('champ-1', {
+      id: 1,
+      role: UserRole.ADMIN,
+    });
 
     expect(recalculateSpy).toHaveBeenCalledWith('champ-1');
     expect(rankingRepository.find).toHaveBeenCalled();
@@ -131,14 +135,31 @@ describe('RankingService', () => {
       );
       bonusEvaluationRepository.find.mockResolvedValue([]);
 
-      const result = await service.findStandingsByChampionship('champ-1');
+      const result = await service.findStandingsByChampionship('champ-1', {
+        id: 1,
+        role: UserRole.ADMIN,
+      });
 
       expect(result.standings.map((row) => row.user)).toEqual([
-        { id: 1, username: 'Anna', email: '', image: '/uploads/anna.png' },
-        { id: 2, username: 'Ben', email: '', image: null },
+        { id: 1, username: 'Anna', image: '/uploads/anna.png' },
+        { id: 2, username: 'Ben', image: null },
       ]);
     },
   );
+
+  it('rejects ranking and standings requests from non-members before recalculation', async () => {
+    membershipRepository.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+    const actor = { id: 99, role: UserRole.USER };
+    await expect(service.findByChampionship('champ-1', actor)).rejects.toThrow(
+      'not an active participant',
+    );
+    await expect(
+      service.findStandingsByChampionship('champ-1', actor),
+    ).rejects.toThrow('not an active participant');
+    expect(rankingRepository.find).not.toHaveBeenCalled();
+  });
 
   it('findStandingsByChampionship should trigger recalculation before loading standings', async () => {
     const recalculateSpy = jest
@@ -148,7 +169,10 @@ describe('RankingService', () => {
     rankingRepository.find.mockResolvedValue([]);
     bonusRuleRepository.find.mockResolvedValue([]);
 
-    await service.findStandingsByChampionship('champ-1');
+    await service.findStandingsByChampionship('champ-1', {
+      id: 1,
+      role: UserRole.ADMIN,
+    });
 
     expect(recalculateSpy).toHaveBeenCalledWith('champ-1');
     expect(rankingRepository.find).toHaveBeenCalled();

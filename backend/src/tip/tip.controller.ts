@@ -9,7 +9,7 @@ import {
   ValidationPipe,
   UseGuards,
 } from '@nestjs/common';
-import { TipService } from './tip.service';
+import { PublicTip, TipService } from './tip.service';
 import { CreateTipDto } from './dto/create-tip.dto';
 import { UpdateTipDto } from './dto/update-tip.dto';
 import { TipEntity } from './tip.entity';
@@ -65,7 +65,11 @@ export class TipController {
   }
 
   @Get('games/:gameId/tips')
-  async findByGame(@Param('gameId') gameId: string): Promise<TipEntity[]> {
-    return this.tipService.findByGame(gameId);
+  @UseGuards(AuthGuard)
+  async findByGame(
+    @Param('gameId') gameId: string,
+    @User() user: UserEntity,
+  ): Promise<PublicTip[]> {
+    return this.tipService.findByGame(gameId, user);
   }
 }

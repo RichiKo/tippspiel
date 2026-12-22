@@ -14,7 +14,7 @@ export class I18nService {
   }
 
   fallbackLanguage(): AppLanguage {
-    return this.translate.getDefaultLang() === 'uk' ? 'uk' : 'de';
+    return this.translate.getDefaultLang() === 'de' ? 'de' : 'uk';
   }
 
   setLanguage(language: AppLanguage): Observable<unknown> {

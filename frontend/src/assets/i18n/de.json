@@ -942,5 +942,49 @@
       "password_too_long": "Das Passwort ist zu lang (höchstens 72 Zeichen, mit Umlauten und anderen Nicht-ASCII-Zeichen weniger).",
       "password_mismatch": "Die Passwörter stimmen nicht überein."
     }
+  },
+  "legal": {
+    "title": "Rechtliche Informationen",
+    "language": "Sprache",
+    "contact": {
+      "title": "Kontakt",
+      "responsible": "Verantwortlich für TippsLiga",
+      "description": "TippsLiga ist ein privat betriebenes Fußball-Tippspiel für Freunde und Bekannte. Bei Fragen zum Angebot, zur Verarbeitung deiner Daten oder zu deinem Benutzerkonto kannst du dich per E-Mail an den Betreiber wenden."
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "purpose": {
+        "title": "Zweck der Verarbeitung",
+        "text": "TippsLiga dient der Organisation privater Fußball-Tippspiele, der Tippabgabe und der Berechnung von Ergebnissen und Ranglisten. Teilnahmebeiträge und Preisgelder werden außerhalb der App abgewickelt. Soweit die Datenschutz-Grundverordnung (DSGVO) anwendbar ist, stützen wir die zur Bereitstellung des Tippspiels erforderliche Verarbeitung auf Art. 6 Abs. 1 lit. b DSGVO und die Verarbeitung zur Sicherung des Betriebs auf Art. 6 Abs. 1 lit. f DSGVO."
+      },
+      "hosting": {
+        "title": "Hosting und technische Zugriffsdaten",
+        "text": "Die Anwendung und ihre Datenbank werden auf einem Server der Hetzner Online GmbH betrieben. Beim Zugriff können IP-Adresse, Zeitpunkt, angeforderte Ressourcen, Browserinformationen und technische Fehler in Serverprotokollen verarbeitet werden. Diese Daten unterstützen die Bereitstellung, Sicherheit und Fehleranalyse der Anwendung."
+      },
+      "account": {
+        "title": "Benutzerkonto und Teilnahme",
+        "text": "Bei der Registrierung werden Benutzername, E-Mail-Adresse und Passwort verarbeitet. Das Passwort wird als Hash gespeichert. Du kannst freiwillig ein Profilbild hinterlegen. Bei der Nutzung werden insbesondere deine Tipps, Mitgliedschaften, Punkte und Ranglisten sowie gegebenenfalls Informationen zur Teilnahme am privaten Tippspiel gespeichert. Bei einem Passwortreset werden die hierfür erforderlichen Anfragen und zeitlich begrenzten Reset-Daten verarbeitet."
+      },
+      "visibility": {
+        "title": "Empfänger der Daten",
+        "text": "Der Betreiber und berechtigte Organisatoren können Daten verarbeiten, soweit dies zur Verwaltung des Tippspiels notwendig ist. Benutzername, Profilbild, Tipps, Punkte und Ranglisten können im Rahmen der jeweiligen Tippspiele für andere Teilnehmer sichtbar sein. Frühere Gewinner und ihre Ergebnisse können im Archiv für angemeldete Benutzer sichtbar sein. Hetzner unterstützt den technischen Betrieb. Bei aktivierten Push-Benachrichtigungen sind außerdem die Push-Dienste des jeweiligen Browsers oder Betriebssystems beteiligt."
+      },
+      "storage": {
+        "title": "Speicherung auf deinem Gerät",
+        "text": "TippsLiga nutzt den lokalen Speicher deines Browsers, um die Anmeldung und Einstellungen für Benachrichtigungen zu verwalten. Als installierbare Web-App speichert sie außerdem Anwendungsdateien im Browser-Cache. Diese Speicherung dient der Bereitstellung der von dir gewünschten Funktionen. Die Schriftarten und Material-Icons werden vom TippsLiga-Server geladen. Du kannst die gespeicherten Daten in den Einstellungen deines Browsers entfernen. Dadurch kann eine erneute Anmeldung erforderlich sein."
+      },
+      "notifications": {
+        "title": "Freiwillige Push-Benachrichtigungen",
+        "text": "Wenn du Push-Benachrichtigungen aktivierst, werden die Geräte-Subscription, ihre technischen Schlüssel und die Zuordnung zu deinem Konto gespeichert. Nachrichten werden über den vom Browser oder Betriebssystem bereitgestellten Push-Dienst vermittelt. Dabei können Daten auch außerhalb der EU verarbeitet werden. Soweit die DSGVO anwendbar ist, beruht diese freiwillige Funktion auf deiner Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO. Du kannst sie jederzeit in den Benutzereinstellungen oder den Einstellungen deines Geräts deaktivieren."
+      },
+      "retention": {
+        "title": "Aufbewahrung und Löschung",
+        "text": "Kontodaten und Tipps werden für deine Teilnahme und die Historie des Tippspiels grundsätzlich bis zu einer Löschanfrage aufbewahrt. Du kannst die Löschung per E-Mail beantragen. Personenbezogene Daten werden anschließend gelöscht oder anonymisiert, soweit keine gesetzlichen Aufbewahrungspflichten oder andere rechtlich zulässige Gründe für eine weitere Speicherung bestehen. Historische Ergebnisse sollen in anonymisierter Form erhalten bleiben. Die regelmäßigen Datenbank-Backups werden nach 14 Tagen gelöscht."
+      },
+      "rights": {
+        "title": "Deine Rechte",
+        "text": "Du kannst dich per E-Mail an den Betreiber wenden, um Auskunft über deine personenbezogenen Daten, deren Berichtigung oder Löschung zu beantragen. Soweit die DSGVO anwendbar ist, stehen dir außerdem die Rechte auf Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie auf Widerruf einer Einwilligung für die Zukunft und Beschwerde bei einer zuständigen Datenschutzaufsichtsbehörde zu. Nach dem ukrainischen Datenschutzrecht kannst du ebenfalls deine Rechte gegenüber dem Betreiber geltend machen und dich beim ukrainischen Menschenrechtsbeauftragten beschweren."
+      }
+    }
   }
 }

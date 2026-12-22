@@ -14,6 +14,7 @@ import { AdminGuard } from '../guards/admin.guard';
 import { AuthGuard } from '../guards/auth.guard';
 import { ArchiveEntryEntity } from './archive-entry.entity';
 import { ArchiveService } from './archive.service';
+import { UserEntity } from '../user/user.entity';
 import { CreateArchiveEntryDto } from './dto/create-archive-entry.dto';
 import { UpdateArchiveEntryDto } from './dto/update-archive-entry.dto';
 
@@ -23,13 +24,15 @@ export class ArchiveController {
   constructor(private readonly archiveService: ArchiveService) {}
 
   @Get()
-  findAll(): Promise<ArchiveEntryEntity[]> {
-    return this.archiveService.findAll();
+  async findAll() {
+    const entries = await this.archiveService.findAll();
+    return entries.map((entry) => this.visibleEntry(entry));
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string): Promise<ArchiveEntryEntity> {
-    return this.archiveService.findOne(id);
+  async findOne(@Param('id') id: string) {
+    const entry = await this.archiveService.findOne(id);
+    return this.visibleEntry(entry);
   }
 
   @Post()
@@ -42,11 +45,20 @@ export class ArchiveController {
   @Put(':id')
   @UseGuards(AdminGuard)
   @UsePipes(new ValidationPipe())
-  update(
-    @Param('id') id: string,
-    @Body() dto: UpdateArchiveEntryDto,
-  ): Promise<ArchiveEntryEntity> {
-    return this.archiveService.update(id, dto);
+  async update(@Param('id') id: string, @Body() dto: UpdateArchiveEntryDto) {
+    const entry = await this.archiveService.update(id, dto);
+    return this.visibleEntry(entry);
+  }
+
+  private visibleEntry(entry: ArchiveEntryEntity) {
+    const visibleUser = (user: UserEntity | null) =>
+      user ? { id: user.id, username: user.username, image: user.image } : null;
+    return {
+      ...entry,
+      firstPlaceUser: visibleUser(entry.firstPlaceUser),
+      secondPlaceUser: visibleUser(entry.secondPlaceUser),
+      thirdPlaceUser: visibleUser(entry.thirdPlaceUser),
+    };
   }
 
   @Delete(':id')

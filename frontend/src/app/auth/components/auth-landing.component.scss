@@ -229,3 +229,13 @@
     padding: 6px;
   }
 }
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+  font-size: 0.88rem;
+  color: var(--ts-primary-800);
+}

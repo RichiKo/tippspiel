@@ -182,6 +182,10 @@ export class UserSettingsComponent {
     }
   }
 
+  navigateToLegalPage(path: '/datenschutz' | '/kontakt'): void {
+    this.router.navigate([path]);
+  }
+
   onCancel(): void {
     this.router.navigate(['/dashboard']);
   }

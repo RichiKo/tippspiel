@@ -12,6 +12,10 @@ import { BonusEvaluationEntity } from './bonus-evaluation.entity';
 import { ChampionshipEntity } from '../championship/championship.entity';
 import { TeamEntity } from '../team/team.entity';
 import { RankingService } from '../ranking/ranking.service';
+import { MembershipEntity } from '../membership/membership.entity';
+import { MembershipStatus } from '../membership/membership-status.enum';
+import { UserEntity } from '../user/user.entity';
+
 import { CreateBonusRuleDto } from './dto/create-bonus-rule.dto';
 import { UpdateBonusRuleDto } from './dto/update-bonus-rule.dto';
 import { EvaluateBonusDto } from './dto/evaluate-bonus.dto';
@@ -22,6 +26,16 @@ import {
   ChampionConfig,
   ChampionFinalistConfig,
 } from './bonus-rule-config.interface';
+
+export type VisibleBonusPick = Omit<BonusPickEntity, 'user'> & {
+  user: Pick<UserEntity, 'id' | 'username' | 'image'>;
+};
+
+export type VisibleBonusRule = Omit<BonusRuleEntity, 'evaluations'> & {
+  evaluations: (Omit<BonusEvaluationEntity, 'user'> & {
+    user: Pick<UserEntity, 'id' | 'username' | 'image'>;
+  })[];
+};
 
 @Injectable()
 export class BonusService {
@@ -37,6 +51,8 @@ export class BonusService {
     @InjectRepository(TeamEntity)
     private readonly teamRepository: Repository<TeamEntity>,
     private readonly rankingService: RankingService,
+    @InjectRepository(MembershipEntity)
+    private readonly membershipRepository: Repository<MembershipEntity>,
   ) {}
 
   // ========== CRUD for BonusRule ==========
@@ -227,23 +243,51 @@ export class BonusService {
     });
   }
 
+  private async requireParticipant(
+    championshipId: string,
+    userId: number,
+  ): Promise<void> {
+    const membership = await this.membershipRepository.findOne({
+      where: { championshipId, userId, status: MembershipStatus.ACTIVE },
+      select: ['id'],
+    });
+    if (!membership) {
+      throw new ForbiddenException(
+        'You are not an active participant in this championship',
+      );
+    }
+  }
+
   async getAllPicks(
     bonusRuleId: string,
     userId?: number,
     isAdmin: boolean = false,
-  ): Promise<BonusPickEntity[]> {
+  ): Promise<VisibleBonusPick[]> {
     const bonusRule = await this.getBonusRuleById(bonusRuleId);
 
-    // If not admin, check deadline
-    if (!isAdmin && bonusRule.deadline > new Date()) {
-      throw new ForbiddenException('Picks are only visible after deadline');
+    if (!isAdmin) {
+      if (userId === undefined) {
+        throw new ForbiddenException('User not authenticated');
+      }
+      await this.requireParticipant(bonusRule.championshipId, userId);
+      if (bonusRule.deadline > new Date()) {
+        throw new ForbiddenException('Picks are only visible after deadline');
+      }
     }
 
-    return this.bonusPickRepository.find({
+    const picks = await this.bonusPickRepository.find({
       where: { bonusRuleId },
       relations: ['user', 'team'],
       order: { createdAt: 'ASC' },
     });
+    return picks.map((pick) => ({
+      ...pick,
+      user: {
+        id: pick.user.id,
+        username: pick.user.username,
+        image: pick.user.image,
+      },
+    }));
   }
 
   // ========== Evaluation ==========
@@ -472,8 +516,10 @@ export class BonusService {
 
   async getEvaluatedBonusRules(
     championshipId: string,
-  ): Promise<BonusRuleEntity[]> {
-    return this.bonusRuleRepository.find({
+    userId: number,
+  ): Promise<VisibleBonusRule[]> {
+    await this.requireParticipant(championshipId, userId);
+    const rules = await this.bonusRuleRepository.find({
       where: {
         championshipId,
         status: BonusRuleStatus.EVALUATED,
@@ -481,6 +527,17 @@ export class BonusService {
       relations: ['evaluations', 'evaluations.user'],
       order: { createdAt: 'DESC' },
     });
+    return rules.map((rule) => ({
+      ...rule,
+      evaluations: rule.evaluations.map((evaluation) => ({
+        ...evaluation,
+        user: {
+          id: evaluation.user.id,
+          username: evaluation.user.username,
+          image: evaluation.user.image,
+        },
+      })),
+    }));
   }
 
   async getBonusRulesForOverview(
@@ -527,7 +584,9 @@ export class BonusService {
     return [...finalistTeamIds].sort();
   }
 
-  private getSelectedFinalistsFromConfig(config: ChampionFinalistConfig): string[] {
+  private getSelectedFinalistsFromConfig(
+    config: ChampionFinalistConfig,
+  ): string[] {
     if (!Array.isArray(config.selectedFinalistTeamIds)) {
       return [];
     }
@@ -552,7 +611,9 @@ export class BonusService {
       subrule: 'finalist',
     });
 
-    const matched = picks.filter((pick) => finalistTeamIds.includes(pick.teamId));
+    const matched = picks.filter((pick) =>
+      finalistTeamIds.includes(pick.teamId),
+    );
     if (matched.length === 0) {
       return 0;
     }

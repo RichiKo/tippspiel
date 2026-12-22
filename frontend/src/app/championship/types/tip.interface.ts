@@ -12,7 +12,7 @@ export interface Tip {
   user?: {
     id: number;
     username: string;
-    email: string;
+    email?: string;
   };
 }
 

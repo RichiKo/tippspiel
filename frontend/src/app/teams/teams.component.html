@@ -191,7 +191,7 @@
                         [src]="team.logoUrl"
                         [alt]="team.name"
                         class="team-logo"
-                        onerror="this.src='https://via.placeholder.com/50?text=Team'"
+                        onerror="this.onerror=null;this.src='/assets/branding/tippsliga-logo-mark.png'"
                       />
                     </td>
                     <td class="team-name" [attr.data-label]="'teams.list.table.name' | translate">{{ team.name }}</td>

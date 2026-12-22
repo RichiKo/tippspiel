@@ -50,7 +50,7 @@ export interface BonusPick {
   user?: {
     id: number;
     username: string;
-    email: string;
+    email?: string;
     image: string | null;
   };
   createdAt: string;

@@ -17,6 +17,12 @@ import { BonusRuleStatus } from '../bonus/bonus-rule-status.enum';
 import { BonusRuleType } from '../bonus/bonus-rule-type.enum';
 import { GameEntity } from '../game/game.entity';
 import { computeTipOutcome } from '../tip/tip-calculation';
+import { UserEntity } from '../user/user.entity';
+import { UserRole } from '../user/user-rolle.enum';
+
+export type PublicRanking = Omit<RankingEntity, 'user'> & {
+  user: Pick<UserEntity, 'id' | 'username' | 'image'>;
+};
 
 export interface EvaluatedBonusRuleDto {
   id: string;
@@ -48,7 +54,7 @@ export interface StandingRowDto {
   bonusPointsByRule: Record<string, number>;
   bonusPointsByColumn: Record<string, number>;
   updatedAt: Date;
-  user: { id: number; username: string; email: string; image: string | null };
+  user: { id: number; username: string; image: string | null };
 }
 
 export interface StandingsResponseDto {
@@ -348,18 +354,54 @@ export class RankingService {
     await this.deleteInactiveRankings(championshipId, activeUserIdSet);
   }
 
-  async findByChampionship(championshipId: string): Promise<RankingEntity[]> {
+  private async requireParticipant(
+    championshipId: string,
+    user: Pick<UserEntity, 'id' | 'role'>,
+  ): Promise<void> {
+    if (user.role === UserRole.ADMIN || user.role === UserRole.SUPER_ADMIN) {
+      return;
+    }
+    const membership = await this.membershipRepository.findOne({
+      where: {
+        championshipId,
+        userId: user.id,
+        status: MembershipStatus.ACTIVE,
+      },
+      select: ['id'],
+    });
+    if (!membership) {
+      throw new ForbiddenException(
+        'You are not an active participant in this championship',
+      );
+    }
+  }
+
+  async findByChampionship(
+    championshipId: string,
+    user: Pick<UserEntity, 'id' | 'role'>,
+  ): Promise<PublicRanking[]> {
+    await this.requireParticipant(championshipId, user);
     await this.recalculateForChampionship(championshipId);
-    return this.rankingRepository.find({
+    const rankings = await this.rankingRepository.find({
       where: { championshipId },
       relations: ['user'],
       order: { rank: 'ASC' },
     });
+    return rankings.map((ranking) => ({
+      ...ranking,
+      user: {
+        id: ranking.user.id,
+        username: ranking.user.username,
+        image: ranking.user.image,
+      },
+    }));
   }
 
   async findStandingsByChampionship(
     championshipId: string,
+    user: Pick<UserEntity, 'id' | 'role'>,
   ): Promise<StandingsResponseDto> {
+    await this.requireParticipant(championshipId, user);
     await this.recalculateForChampionship(championshipId);
 
     const rankings = await this.rankingRepository.find({
@@ -433,7 +475,6 @@ export class RankingService {
         user: {
           id: r.user.id,
           username: r.user.username,
-          email: r.user.email,
           image: r.user.image ?? null,
         },
       }));
@@ -511,7 +552,6 @@ export class RankingService {
         user: {
           id: r.user.id,
           username: r.user.username,
-          email: r.user.email,
           image: r.user.image ?? null,
         },
       };

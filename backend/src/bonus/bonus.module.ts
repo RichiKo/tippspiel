@@ -9,6 +9,7 @@ import { BonusAdminGuard } from './guards/bonus-admin.guard';
 import { ChampionshipEntity } from '../championship/championship.entity';
 import { TeamEntity } from '../team/team.entity';
 import { RankingModule } from '../ranking/ranking.module';
+import { MembershipEntity } from '../membership/membership.entity';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { RankingModule } from '../ranking/ranking.module';
       BonusEvaluationEntity,
       ChampionshipEntity,
       TeamEntity,
+      MembershipEntity,
     ]),
     RankingModule,
   ],

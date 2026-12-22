@@ -14,6 +14,12 @@ import { computeTipOutcome } from './tip-calculation';
 import { TipOutcome } from './tip-outcome.enum';
 import { MembershipEntity } from '../membership/membership.entity';
 import { MembershipStatus } from '../membership/membership-status.enum';
+import { UserEntity } from '../user/user.entity';
+import { UserRole } from '../user/user-rolle.enum';
+
+export type PublicTip = Omit<TipEntity, 'user'> & {
+  user: Pick<UserEntity, 'id' | 'username' | 'image'>;
+};
 
 @Injectable()
 export class TipService {
@@ -121,7 +127,10 @@ export class TipService {
     });
   }
 
-  async findByGame(gameId: string): Promise<TipEntity[]> {
+  async findByGame(
+    gameId: string,
+    user: Pick<UserEntity, 'id' | 'role'>,
+  ): Promise<PublicTip[]> {
     const game = await this.gameRepository.findOne({
       where: { id: gameId },
       relations: ['round'],
@@ -138,6 +147,15 @@ export class TipService {
 
     const activeUserIds = await this.getActiveUserIds(championshipId);
     const activeUserIdSet = new Set(activeUserIds);
+    if (
+      !activeUserIdSet.has(user.id) &&
+      user.role !== UserRole.ADMIN &&
+      user.role !== UserRole.SUPER_ADMIN
+    ) {
+      throw new ForbiddenException(
+        'You are not an active participant in this championship',
+      );
+    }
 
     const shouldCreateMissingTips =
       game.isClosed || new Date(game.kickoffTime) <= new Date();
@@ -159,7 +177,15 @@ export class TipService {
       .filter((tip) => activeUserIdSet.has(tip.userId))
       .sort((a, b) =>
         (a.user?.username ?? '').localeCompare(b.user?.username ?? ''),
-      );
+      )
+      .map((tip) => ({
+        ...tip,
+        user: {
+          id: tip.user.id,
+          username: tip.user.username,
+          image: tip.user.image,
+        },
+      }));
   }
 
   async evaluateTipsForGame(gameId: string): Promise<void> {

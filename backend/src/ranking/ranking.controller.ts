@@ -1,30 +1,38 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { RankingService } from './ranking.service';
-import { RankingEntity } from './ranking.entity';
 import {
   ChampionshipAggregateStatisticsDto,
+  PublicRanking,
   StandingsResponseDto,
   UserChampionshipStatisticsDto,
 } from './ranking.service';
 import { AuthGuard } from '../guards/auth.guard';
 import { User } from '../user/decoratos/user.decorator';
+import { UserEntity } from '../user/user.entity';
 
 @Controller()
 export class RankingController {
   constructor(private readonly rankingService: RankingService) {}
 
   @Get('rankings/championship/:championshipId')
+  @UseGuards(AuthGuard)
   async findByChampionship(
     @Param('championshipId') championshipId: string,
-  ): Promise<RankingEntity[]> {
-    return this.rankingService.findByChampionship(championshipId);
+    @User() user: UserEntity,
+  ): Promise<PublicRanking[]> {
+    return this.rankingService.findByChampionship(championshipId, user);
   }
 
   @Get('rankings/championship/:championshipId/standings')
+  @UseGuards(AuthGuard)
   async getStandings(
     @Param('championshipId') championshipId: string,
+    @User() user: UserEntity,
   ): Promise<StandingsResponseDto> {
-    return this.rankingService.findStandingsByChampionship(championshipId);
+    return this.rankingService.findStandingsByChampionship(
+      championshipId,
+      user,
+    );
   }
 
   @Get('rankings/championship/:championshipId/statistics/me')

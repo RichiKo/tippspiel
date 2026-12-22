@@ -212,5 +212,12 @@
       </div>
     </form>
     <app-push-settings />
+    <ui-card variant="default" padding="lg" class="form-section">
+      <h2>{{ 'legal.title' | translate }}</h2>
+      <div class="legal-links">
+        <button type="button" class="legal-link" (click)="navigateToLegalPage('/datenschutz')">{{ 'legal.privacy.title' | translate }}</button>
+        <button type="button" class="legal-link" (click)="navigateToLegalPage('/kontakt')">{{ 'legal.contact.title' | translate }}</button>
+      </div>
+    </ui-card>
   </ui-card>
 </section>

@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import {
   TranslateFakeLoader,
   TranslateLoader,
@@ -29,6 +29,7 @@ describe('AuthLandingComponent', () => {
         }),
       ],
       providers: [
+        provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: { queryParamMap: of(qp), snapshot: { queryParamMap: qp } },
@@ -52,11 +53,15 @@ describe('AuthLandingComponent', () => {
     await create({ mode: 'register' });
     expect(q('ts-register')).not.toBeNull();
     expect(q('ts-login')).toBeNull();
+    expect(q('a[href="/datenschutz"]')).not.toBeNull();
+    expect(q('a[href="/kontakt"]')).not.toBeNull();
   });
 
   it('without mode param the login is shown', async () => {
     await create({});
     expect(q('ts-login')).not.toBeNull();
     expect(q('ts-register')).toBeNull();
+    expect(q('a[href="/datenschutz"]')).not.toBeNull();
+    expect(q('a[href="/kontakt"]')).not.toBeNull();
   });
 });

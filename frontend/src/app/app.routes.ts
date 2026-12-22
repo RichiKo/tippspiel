@@ -144,5 +144,29 @@ export const routes: Routes = [
         (m) => m.ResetRequestsAdminComponent,
       ),
   },
+  {
+    path: 'datenschutz',
+    data: {
+      legalPage: 'privacy',
+      seo: {
+        title: 'TippsLiga | Datenschutzerklärung / Політика конфіденційності',
+        description: 'Informationen zum Datenschutz bei TippsLiga.',
+        robots: 'noindex,nofollow',
+      },
+    },
+    loadComponent: () => import('./legal/legal-page.component').then((m) => m.LegalPageComponent),
+  },
+  {
+    path: 'kontakt',
+    data: {
+      legalPage: 'contact',
+      seo: {
+        title: 'TippsLiga | Kontakt / Контакт',
+        description: 'Kontakt zum Betreiber von TippsLiga.',
+        robots: 'noindex,nofollow',
+      },
+    },
+    loadComponent: () => import('./legal/legal-page.component').then((m) => m.LegalPageComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

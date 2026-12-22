@@ -32,15 +32,15 @@ describe('I18nService', () => {
 
     service = TestBed.inject(I18nService);
     translate = TestBed.inject(TranslateService);
-    translate.setDefaultLang('de');
+    translate.setDefaultLang('uk');
     translate.setTranslation('de', { common: { back: 'Zurueck' } }, true);
     translate.setTranslation('uk', { common: { back: 'Повернутися' } }, true);
     await firstValueFrom(translate.use('uk'));
   });
 
-  it('returns uk as active and de as fallback for default setup', () => {
+  it('returns uk as active and fallback language for default setup', () => {
     expect(service.currentLanguage()).toBe('uk');
-    expect(service.fallbackLanguage()).toBe('de');
+    expect(service.fallbackLanguage()).toBe('uk');
   });
 
   it('switches language to de', async () => {
@@ -84,9 +84,10 @@ describe('App translation loader', () => {
       ukrainianRequests.every(
         (request) =>
           request.request.urlWithParams ===
-          './assets/i18n/uk.json?v=20261222-material-pickers',
+          './assets/i18n/uk.json?v=20261222-legal-pages',
       ),
     ).toBeTrue();
+    expect(requests.every((request) => !request.request.url.includes('/de.json'))).toBeTrue();
     requests.forEach((request) => request.flush({}));
   });
 });

@@ -1,3 +1,4 @@
+import { UserRole } from '../user/user-rolle.enum';
 import { TipService } from './tip.service';
 import { TipOutcome } from './tip-outcome.enum';
 import { MembershipStatus } from '../membership/membership-status.enum';
@@ -81,7 +82,7 @@ describe('TipService', () => {
           championshipId: 'champ-1',
           points: 3,
           outcomeType: TipOutcome.EXACT,
-          user: { id: 1, username: 'A' },
+          user: { id: 1, username: 'A', email: 'private@example.test' },
         },
         {
           id: 'tip-2',
@@ -103,14 +104,22 @@ describe('TipService', () => {
         },
       ]);
 
-    const tips = await service.findByGame('game-1');
+    const tips = await service.findByGame('game-1', {
+      id: 1,
+      role: UserRole.USER,
+    });
 
     expect(tipRepository.createQueryBuilder).toHaveBeenCalled();
     expect(tips.map((tip) => tip.userId)).toEqual([1, 2]);
+    expect(tips[0].user).not.toHaveProperty('email');
+    await expect(
+      service.findByGame('game-1', { id: 99, role: UserRole.USER }),
+    ).rejects.toThrow('not an active participant');
   });
 
   it('findByGame should not create missing tips before kickoff', async () => {
-    const queryBuilderCountBefore = tipRepository.createQueryBuilder.mock.calls.length;
+    const queryBuilderCountBefore =
+      tipRepository.createQueryBuilder.mock.calls.length;
 
     gameRepository.findOne.mockResolvedValue({
       id: 'game-1',
@@ -131,7 +140,7 @@ describe('TipService', () => {
         championshipId: 'champ-1',
         points: 1,
         outcomeType: TipOutcome.TENDENCY,
-        user: { id: 1, username: 'A' },
+        user: { id: 1, username: 'A', email: 'private@example.test' },
       },
       {
         id: 'tip-2',
@@ -144,7 +153,10 @@ describe('TipService', () => {
       },
     ]);
 
-    const tips = await service.findByGame('game-1');
+    const tips = await service.findByGame('game-1', {
+      id: 1,
+      role: UserRole.USER,
+    });
 
     expect(tipRepository.createQueryBuilder.mock.calls.length).toBe(
       queryBuilderCountBefore,

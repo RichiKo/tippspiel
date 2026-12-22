@@ -22,7 +22,7 @@ import {
 import { MondayFirstNativeDateAdapter } from './shared/adapters/monday-first-native-date-adapter';
 import { provideServiceWorker } from '@angular/service-worker';
 
-const TRANSLATION_ASSET_VERSION = '20261222-material-pickers';
+const TRANSLATION_ASSET_VERSION = '20261222-legal-pages';
 
 class AppTranslateLoader implements TranslateLoader {
   constructor(private readonly http: HttpClient) {}
@@ -41,7 +41,7 @@ function createTranslateLoader(http: HttpClient): TranslateLoader {
 
 function initializeTranslations(translate: TranslateService): () => Promise<unknown> {
   return () => {
-    translate.setDefaultLang('de');
+    translate.setDefaultLang('uk');
     return firstValueFrom(translate.use('uk'));
   };
 }

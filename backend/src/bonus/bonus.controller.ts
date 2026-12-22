@@ -11,7 +11,11 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { BonusService } from './bonus.service';
+import {
+  BonusService,
+  VisibleBonusPick,
+  VisibleBonusRule,
+} from './bonus.service';
 import { CreateBonusRuleDto } from './dto/create-bonus-rule.dto';
 import { UpdateBonusRuleDto } from './dto/update-bonus-rule.dto';
 import { CreateBonusPickDto } from './dto/create-bonus-pick.dto';
@@ -81,15 +85,13 @@ export class BonusController {
 
   @Get('bonus-rules/:id/picks')
   @UseGuards(AuthGuard, BonusAdminGuard)
-  async getAllPicksAdmin(@Param('id') id: string): Promise<BonusPickEntity[]> {
+  async getAllPicksAdmin(@Param('id') id: string): Promise<VisibleBonusPick[]> {
     return this.bonusService.getAllPicks(id, undefined, true);
   }
 
   @Get('bonus-rules/:id/evaluation-result')
   @UseGuards(AuthGuard, BonusAdminGuard)
-  async getEvaluationResult(
-    @Param('id') id: string,
-  ): Promise<{
+  async getEvaluationResult(@Param('id') id: string): Promise<{
     phase: 'none' | 'finalists_done' | 'complete';
     championTeamId?: string;
     finalistTeamIds: string[];
@@ -136,7 +138,7 @@ export class BonusController {
   async getAllPicksUser(
     @Param('id') id: string,
     @User('id') userId: number,
-  ): Promise<BonusPickEntity[]> {
+  ): Promise<VisibleBonusPick[]> {
     return this.bonusService.getAllPicks(id, userId, false);
   }
 
@@ -144,8 +146,9 @@ export class BonusController {
   @UseGuards(AuthGuard)
   async getEvaluatedBonusRules(
     @Param('championshipId') championshipId: string,
-  ): Promise<BonusRuleEntity[]> {
-    return this.bonusService.getEvaluatedBonusRules(championshipId);
+    @User('id') userId: number,
+  ): Promise<VisibleBonusRule[]> {
+    return this.bonusService.getEvaluatedBonusRules(championshipId, userId);
   }
 
   @Get('championships/:championshipId/bonus-rules/overview')
