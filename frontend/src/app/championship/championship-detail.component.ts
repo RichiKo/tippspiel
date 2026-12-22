@@ -1,11 +1,17 @@
 import {
+  afterNextRender,
   Component,
   HostListener,
   OnDestroy,
   computed,
+  effect,
+  ElementRef,
   inject,
+  Injector,
+  NgZone,
   signal,
   DestroyRef,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, forkJoin, map, merge, Observable, of, Subscription, switchMap, tap } from 'rxjs';
@@ -93,8 +99,19 @@ export class ChampionshipDetailComponent implements OnDestroy {
   private readonly bonusService = inject(BonusService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly zone = inject(NgZone);
   private roundRequest: Subscription | null = null;
   private refreshRequest: Subscription | null = null;
+  private readonly viewToggle =
+    viewChild<ElementRef<HTMLElement>>('viewToggle');
+  private readonly viewToggleAnchor =
+    viewChild<ElementRef<HTMLElement>>('viewToggleAnchor');
+  private readonly roundDrawerButton =
+    viewChild<ElementRef<HTMLButtonElement>>('roundDrawerButton');
+  private viewToggleObserver: IntersectionObserver | null = null;
+  private viewToggleResizeObserver: ResizeObserver | null = null;
+  private viewToggleScrollCleanup: (() => void) | null = null;
 
   championship = signal<Championship | null>(null);
   rounds = signal<Round[]>([]);
@@ -119,6 +136,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   rankingParticipants = signal<RankingParticipant[]>([]);
   isRoundDrawerOpen = signal(false);
   roundDrawerDragOffset = signal(0);
+  readonly tourButtonOffset = signal(0);
 
   isDrawerDragging = false;
   private touchStartX = 0;
@@ -218,6 +236,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   constructor() {
     this.resetScrollPositionOnEntry();
     this.updateViewportState();
+    effect(() => this.observeViewToggle());
 
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
@@ -251,6 +270,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   @HostListener('window:resize')
   onWindowResize(): void {
     this.updateViewportState();
+    this.observeViewToggle();
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -270,6 +290,88 @@ export class ChampionshipDetailComponent implements OnDestroy {
         this.closeRoundDrawer();
       }
     }
+  }
+
+  private observeViewToggle(): void {
+    this.disconnectViewToggleObservers();
+    const toggle = this.viewToggle()?.nativeElement;
+    const anchor = this.viewToggleAnchor()?.nativeElement;
+    const tourButton = this.roundDrawerButton()?.nativeElement;
+    if (!this.isMobileView() || !toggle || !anchor || !tourButton) {
+      this.tourButtonOffset.set(0);
+      return;
+    }
+
+    const toggleStyle = window.getComputedStyle(toggle);
+    const stickyTop = Number.parseFloat(toggleStyle.top);
+    const gap = Number.parseFloat(toggleStyle.getPropertyValue('--spieltag-tour-gap'));
+    if (!Number.isFinite(stickyTop) || !Number.isFinite(gap)) {
+      this.tourButtonOffset.set(0);
+      return;
+    }
+
+    const approachBuffer = 16;
+    const getApproachTop = () =>
+      stickyTop + gap + tourButton.offsetHeight + approachBuffer;
+    let active = true;
+    const updateOffset = () => {
+      if (!active) return;
+      const bounds = toggle.getBoundingClientRect();
+      const shouldMove =
+        bounds.top <= getApproachTop() &&
+        bounds.bottom > stickyTop;
+      this.tourButtonOffset.set(
+        shouldMove ? Math.ceil(bounds.bottom - stickyTop) : 0,
+      );
+    };
+
+    this.zone.runOutsideAngular(() => {
+      let scrollFrame: number | null = null;
+      const onScroll = () => {
+        if (scrollFrame !== null) return;
+        scrollFrame = window.requestAnimationFrame(() => {
+          scrollFrame = null;
+          updateOffset();
+        });
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      this.viewToggleScrollCleanup = () => {
+        active = false;
+        window.removeEventListener('scroll', onScroll);
+        if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
+      };
+
+      this.viewToggleObserver = new IntersectionObserver(updateOffset, {
+        rootMargin: `-${getApproachTop()}px 0px 0px 0px`,
+        threshold: [0, 1],
+      });
+      this.viewToggleObserver.observe(anchor);
+      this.viewToggleObserver.observe(toggle);
+
+      this.viewToggleResizeObserver = new ResizeObserver(() => {
+        if (!active) return;
+        if (Number.parseFloat(window.getComputedStyle(toggle).top) !== stickyTop) {
+          this.observeViewToggle();
+          return;
+        }
+        updateOffset();
+      });
+      this.viewToggleResizeObserver.observe(toggle);
+      this.viewToggleResizeObserver.observe(tourButton);
+      if (toggle.parentElement) {
+        this.viewToggleResizeObserver.observe(toggle.parentElement);
+      }
+    });
+    updateOffset();
+  }
+
+  private disconnectViewToggleObservers(): void {
+    this.viewToggleScrollCleanup?.();
+    this.viewToggleObserver?.disconnect();
+    this.viewToggleResizeObserver?.disconnect();
+    this.viewToggleScrollCleanup = null;
+    this.viewToggleObserver = null;
+    this.viewToggleResizeObserver = null;
   }
 
   openRoundDrawer(): void {
@@ -385,6 +487,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.disconnectViewToggleObservers();
     this.setBodyScrollLocked(false);
   }
 
@@ -472,6 +575,14 @@ export class ChampionshipDetailComponent implements OnDestroy {
 
   setSelectedView(mode: SpieltagViewMode): void {
     this.selectedView.set(mode);
+    afterNextRender({
+      write: () => {
+        this.viewToggleAnchor()?.nativeElement.scrollIntoView({
+          behavior: 'instant',
+          block: 'start',
+        });
+      },
+    }, { injector: this.injector });
   }
 
   private loadGames(roundId: string) {

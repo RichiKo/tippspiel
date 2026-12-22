@@ -601,6 +601,123 @@ describe('ChampionshipDetailComponent', () => {
     expect(backRow.classList.contains('detail-back-row--mobile-offset')).toBeTrue();
   });
 
+  it('moves the tour button before the view switcher overlaps it and keeps it below the sticky bar', async () => {
+    const previousOverflowY = document.body.style.overflowY;
+    // Jasmine's stylesheet sets overflow-y: scroll on body. The app scrolls the viewport.
+    document.body.style.overflowY = 'visible';
+    component.isMobileView.set(true);
+    component.games.set(Array.from({ length: 18 }, (_, index) => ({
+      ...closedGame,
+      id: `finished-${index}`,
+    })));
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement.querySelector('.championship-detail') as HTMLElement;
+    const toggle = root.querySelector('.spieltag-view-toggle') as HTMLElement;
+    const anchor = root.querySelector('.spieltag-view-anchor') as HTMLElement;
+    const tourButton = root.querySelector('.round-drawer-fab') as HTMLElement;
+    const toggleStyle = window.getComputedStyle(toggle);
+    const stickyTop = Number.parseFloat(toggleStyle.top);
+    const gap = Number.parseFloat(toggleStyle.getPropertyValue('--spieltag-tour-gap'));
+    const initialTourTop = stickyTop + gap;
+    const initialTourBottom = initialTourTop + tourButton.offsetHeight;
+    const mobileViewport = window.matchMedia('(max-width: 767px)').matches;
+    const waitForObservers = () => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+    const scrollToTogglePosition = async (top: number) => {
+      window.scrollTo(0, window.scrollY + anchor.getBoundingClientRect().top - top);
+      await waitForObservers();
+      fixture.detectChanges();
+    };
+
+    expect(window.getComputedStyle(toggle).position).toBe('sticky');
+    expect(toggle.getBoundingClientRect().top).toBeGreaterThan(stickyTop);
+    expect(component.tourButtonOffset()).toBe(0);
+
+    try {
+      await scrollToTogglePosition(initialTourBottom + 8);
+
+      expect(toggle.getBoundingClientRect().top).toBeGreaterThan(initialTourBottom);
+      expect(component.tourButtonOffset()).toBeGreaterThan(toggle.getBoundingClientRect().height);
+      expect(tourButton.classList.contains('round-drawer-fab--shifted')).toBeTrue();
+      if (mobileViewport) {
+        expect(tourButton.getBoundingClientRect().top).toBeGreaterThan(toggle.getBoundingClientRect().bottom);
+      }
+
+      await scrollToTogglePosition(stickyTop + 10);
+
+      expect(toggle.getBoundingClientRect().top).toBeGreaterThan(stickyTop);
+      if (mobileViewport) {
+        expect(tourButton.getBoundingClientRect().top).toBeGreaterThan(toggle.getBoundingClientRect().bottom);
+      }
+
+      await scrollToTogglePosition(stickyTop - 220);
+
+      expect(anchor.getBoundingClientRect().top).toBeLessThan(stickyTop);
+      expect(toggle.getBoundingClientRect().top).toBeCloseTo(stickyTop, 0);
+      expect(component.tourButtonOffset()).toBe(Math.ceil(toggle.getBoundingClientRect().height));
+      expect(root.style.getPropertyValue('--spieltag-tour-offset')).toBe(`${component.tourButtonOffset()}px`);
+
+      if (mobileViewport) {
+        expect(tourButton.getBoundingClientRect().top).toBeGreaterThan(toggle.getBoundingClientRect().bottom);
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          expect(window.getComputedStyle(tourButton).animationName).toContain('tour-button-shift');
+        }
+      }
+
+      const allButton = toggle.querySelector('[data-testid="view-toggle-all"]') as HTMLButtonElement;
+      const deepScrollPosition = window.scrollY;
+      allButton.click();
+      fixture.detectChanges();
+      await waitForObservers();
+      fixture.detectChanges();
+      expect(component.selectedView()).toBe('allGames');
+      expect(window.scrollY).toBeLessThan(deepScrollPosition);
+      expect(anchor.getBoundingClientRect().top).toBeCloseTo(stickyTop - 1, 0);
+      expect(toggle.getBoundingClientRect().top).toBeCloseTo(stickyTop, 0);
+
+      await scrollToTogglePosition(stickyTop - 350);
+      const tableButton = toggle.querySelector('[data-testid="view-toggle-table"]') as HTMLButtonElement;
+      tableButton.click();
+      fixture.detectChanges();
+      await waitForObservers();
+      fixture.detectChanges();
+      expect(component.selectedView()).toBe('table');
+      expect(root.querySelector('[data-testid="view-table"]')).toBeTruthy();
+      expect(anchor.getBoundingClientRect().top).toBeCloseTo(stickyTop - 1, 0);
+      expect(toggle.getBoundingClientRect().top).toBeCloseTo(stickyTop, 0);
+
+      const myButton = toggle.querySelector('[data-testid="view-toggle-my"]') as HTMLButtonElement;
+      myButton.click();
+      fixture.detectChanges();
+      await waitForObservers();
+      fixture.detectChanges();
+      expect(component.selectedView()).toBe('myGames');
+      expect(anchor.getBoundingClientRect().top).toBeCloseTo(stickyTop - 1, 0);
+      expect(toggle.getBoundingClientRect().top).toBeCloseTo(stickyTop, 0);
+
+      await scrollToTogglePosition(stickyTop + 20);
+      if (mobileViewport) {
+        expect(tourButton.getBoundingClientRect().top).toBeGreaterThan(toggle.getBoundingClientRect().bottom);
+      }
+
+      window.scrollTo(0, 0);
+      await waitForObservers();
+      fixture.detectChanges();
+
+      expect(toggle.getBoundingClientRect().top).toBeGreaterThan(stickyTop);
+      expect(component.tourButtonOffset()).toBe(0);
+      expect(tourButton.classList.contains('round-drawer-fab--shifted')).toBeFalse();
+      if (mobileViewport) {
+        expect(Number.parseFloat(window.getComputedStyle(tourButton).top)).toBeCloseTo(initialTourTop, 0);
+      }
+    } finally {
+      window.scrollTo(0, 0);
+      document.body.style.overflowY = previousOverflowY;
+    }
+  });
+
   it('should keep notTipped tips in started games map', () => {
     const startedGameTips = component.gameTips().get('g2') ?? [];
 

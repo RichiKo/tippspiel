@@ -1,4 +1,7 @@
-<div class="championship-detail">
+<div
+  class="championship-detail"
+  [style.--spieltag-tour-offset]="tourButtonOffset() + 'px'"
+>
   @if (isLoading()) {
     <div class="loading">{{ "championship.detail.loading" | translate }}</div>
   } @else if (error()) {
@@ -156,8 +159,10 @@
 
     @if (isMobileView() && rounds().length > 0) {
       <button
+        #roundDrawerButton
         type="button"
         class="round-drawer-fab"
+        [class.round-drawer-fab--shifted]="tourButtonOffset() > 0"
         aria-controls="mobile-round-drawer"
         [attr.aria-expanded]="isRoundDrawerOpen()"
         (click)="toggleRoundDrawer()"
@@ -370,44 +375,53 @@
             </div>
           }
 
-          <section class="finished-games-section">
-            <div class="section-title-row">
-              <h3 class="finished-games-title">
-                {{ "championship.detail.sections.finishedGames" | translate }}
-              </h3>
-              @if (games().length > 0) {
-                <ui-badge
-                  class="finished-games-progress"
-                  tone="info"
-                  appearance="soft"
-                  [attr.aria-label]="
-                    'championship.detail.sections.finishedGamesProgress'
-                      | translate
-                        : {
-                            evaluated: finishedGames().length,
-                            total: games().length,
-                          }
-                  "
-                  [attr.title]="
-                    'championship.detail.sections.finishedGamesProgress'
-                      | translate
-                        : {
-                            evaluated: finishedGames().length,
-                            total: games().length,
-                          }
-                  "
-                >
-                  <lucide-icon
-                    [img]="icons.circleCheckBig"
-                    [size]="13"
-                    aria-hidden="true"
-                  ></lucide-icon>
-                  {{ finishedGames().length }}/{{ games().length }}
-                </ui-badge>
-              }
-            </div>
+          <div class="section-title-row">
+            <h3 id="finished-games-title" class="finished-games-title">
+              {{ "championship.detail.sections.finishedGames" | translate }}
+            </h3>
+            @if (games().length > 0) {
+              <ui-badge
+                class="finished-games-progress"
+                tone="info"
+                appearance="soft"
+                [attr.aria-label]="
+                  'championship.detail.sections.finishedGamesProgress'
+                    | translate
+                      : {
+                          evaluated: finishedGames().length,
+                          total: games().length,
+                        }
+                "
+                [attr.title]="
+                  'championship.detail.sections.finishedGamesProgress'
+                    | translate
+                      : {
+                          evaluated: finishedGames().length,
+                          total: games().length,
+                        }
+                "
+              >
+                <lucide-icon
+                  [img]="icons.circleCheckBig"
+                  [size]="13"
+                  aria-hidden="true"
+                ></lucide-icon>
+                {{ finishedGames().length }}/{{ games().length }}
+              </ui-badge>
+            }
+          </div>
+          <div
+            class="spieltag-results"
+            [class.spieltag-results--has-finished-games]="finishedGames().length > 0"
+          >
             @if (finishedGames().length > 0) {
               <div
+                #viewToggleAnchor
+                class="spieltag-view-anchor"
+                aria-hidden="true"
+              ></div>
+              <div
+                #viewToggle
                 class="spieltag-view-toggle"
                 role="tablist"
                 [attr.aria-label]="
@@ -445,109 +459,116 @@
                   {{ "championship.detail.views.table" | translate }}
                 </button>
               </div>
-
-              <div class="finished-view-shell">
-                @if (selectedView() === "myGames") {
-                  <app-finished-games-my-view
-                    data-testid="view-my"
-                    [entries]="myFinishedEntries()"
-                    [gameTipsMap]="gameTips()"
-                    [currentUserId]="currentUser()?.id ?? 0"
-                  />
-                }
-
-                @if (selectedView() === "allGames") {
-                  <app-finished-games-all-view
-                    data-testid="view-all"
-                    [groupedGames]="finishedGamesGroupedByDate()"
-                    [userTipsMap]="userTips()"
-                    [gameTipsMap]="gameTips()"
-                    [currentUserId]="currentUser()?.id || 0"
-                    [isAdmin]="isAdmin()"
-                    [championshipId]="championshipId"
-                    (tipChanged)="onTipChanged($event)"
-                    (editGame)="onEditGame($event)"
-                    (deleteGame)="onDeleteGameClick($event)"
-                  />
-                }
-
-                @if (selectedView() === "table") {
-                  <app-spieltags-ranking-table
-                    data-testid="view-table"
-                    [rows]="spieltagRankingRows()"
-                    [evaluatedGamesCount]="finishedGames().length"
-                    [currentUserId]="currentUser()?.id ?? null"
-                  />
-                }
-              </div>
-            } @else {
-              <p class="section-inline-info">
-                {{
-                  "championship.detail.sections.noFinishedResults" | translate
-                }}
-              </p>
             }
-          </section>
 
-          @if (openGames().length > 0 && selectedView() !== "table") {
-            <section class="open-games-section">
-              <div class="section-title-row">
-                <h3 class="finished-games-title">
-                  {{ "championship.detail.sections.openGames" | translate }}
-                </h3>
-                <ui-badge
-                  class="open-games-progress"
-                  tone="info"
-                  appearance="soft"
-                  [attr.aria-label]="
-                    'championship.detail.sections.openGamesTipsProgress'
-                      | translate
-                        : {
-                            filled: tippedOpenGamesCount(),
-                            total: openGames().length,
-                          }
-                  "
-                  [attr.title]="
-                    'championship.detail.sections.openGamesTipsProgress'
-                      | translate
-                        : {
-                            filled: tippedOpenGamesCount(),
-                            total: openGames().length,
-                          }
-                  "
-                >
-                  <lucide-icon
-                    [img]="icons.table"
-                    [size]="13"
-                    aria-hidden="true"
-                  ></lucide-icon>
-                  {{ tippedOpenGamesCount() }}/{{ openGames().length }}
-                </ui-badge>
-              </div>
-              <div class="games-list">
-                @for (group of openGamesGroupedByDate(); track group.date) {
-                  <div class="game-group">
-                    <h3 class="game-date-header">
-                      {{ formatGameDateHeader(group.date) }}
-                    </h3>
-                    @for (game of group.games; track game.id) {
-                      <app-game-card
-                        [game]="game"
-                        [tip]="userTips().get(game.id)"
-                        [gameTips]="gameTips().get(game.id) || []"
-                        [currentUserId]="currentUser()?.id || 0"
-                        [isAdmin]="isAdmin()"
-                        [championshipId]="championshipId"
-                        (tipChanged)="onTipChanged($event)"
-                        (editGame)="onEditGame($event)"
-                        (deleteGame)="onDeleteGameClick($event)"
-                      />
-                    }
-                  </div>
-                }
-              </div>
+            <section
+              class="finished-games-section"
+              aria-labelledby="finished-games-title"
+            >
+              @if (finishedGames().length > 0) {
+                <div class="finished-view-shell">
+                  @if (selectedView() === "myGames") {
+                    <app-finished-games-my-view
+                      data-testid="view-my"
+                      [entries]="myFinishedEntries()"
+                      [gameTipsMap]="gameTips()"
+                      [currentUserId]="currentUser()?.id ?? 0"
+                    />
+                  }
+
+                  @if (selectedView() === "allGames") {
+                    <app-finished-games-all-view
+                      data-testid="view-all"
+                      [groupedGames]="finishedGamesGroupedByDate()"
+                      [userTipsMap]="userTips()"
+                      [gameTipsMap]="gameTips()"
+                      [currentUserId]="currentUser()?.id || 0"
+                      [isAdmin]="isAdmin()"
+                      [championshipId]="championshipId"
+                      (tipChanged)="onTipChanged($event)"
+                      (editGame)="onEditGame($event)"
+                      (deleteGame)="onDeleteGameClick($event)"
+                    />
+                  }
+
+                  @if (selectedView() === "table") {
+                    <app-spieltags-ranking-table
+                      data-testid="view-table"
+                      [rows]="spieltagRankingRows()"
+                      [evaluatedGamesCount]="finishedGames().length"
+                      [currentUserId]="currentUser()?.id ?? null"
+                    />
+                  }
+                </div>
+              } @else {
+                <p class="section-inline-info">
+                  {{
+                    "championship.detail.sections.noFinishedResults" | translate
+                  }}
+                </p>
+              }
             </section>
-          }
+
+            @if (openGames().length > 0 && selectedView() !== "table") {
+              <section class="open-games-section">
+                <div class="section-title-row">
+                  <h3 class="finished-games-title">
+                    {{ "championship.detail.sections.openGames" | translate }}
+                  </h3>
+                  <ui-badge
+                    class="open-games-progress"
+                    tone="info"
+                    appearance="soft"
+                    [attr.aria-label]="
+                      'championship.detail.sections.openGamesTipsProgress'
+                        | translate
+                          : {
+                              filled: tippedOpenGamesCount(),
+                              total: openGames().length,
+                            }
+                    "
+                    [attr.title]="
+                      'championship.detail.sections.openGamesTipsProgress'
+                        | translate
+                          : {
+                              filled: tippedOpenGamesCount(),
+                              total: openGames().length,
+                            }
+                    "
+                  >
+                    <lucide-icon
+                      [img]="icons.table"
+                      [size]="13"
+                      aria-hidden="true"
+                    ></lucide-icon>
+                    {{ tippedOpenGamesCount() }}/{{ openGames().length }}
+                  </ui-badge>
+                </div>
+                <div class="games-list">
+                  @for (group of openGamesGroupedByDate(); track group.date) {
+                    <div class="game-group">
+                      <h3 class="game-date-header">
+                        {{ formatGameDateHeader(group.date) }}
+                      </h3>
+                      @for (game of group.games; track game.id) {
+                        <app-game-card
+                          [game]="game"
+                          [tip]="userTips().get(game.id)"
+                          [gameTips]="gameTips().get(game.id) || []"
+                          [currentUserId]="currentUser()?.id || 0"
+                          [isAdmin]="isAdmin()"
+                          [championshipId]="championshipId"
+                          (tipChanged)="onTipChanged($event)"
+                          (editGame)="onEditGame($event)"
+                          (deleteGame)="onDeleteGameClick($event)"
+                        />
+                      }
+                    </div>
+                  }
+                </div>
+              </section>
+            }
+          </div>
         } @else {
           <p class="no-selection">
             {{ "championship.detail.selectRound" | translate }}

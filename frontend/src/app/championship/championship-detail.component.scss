@@ -1,4 +1,6 @@
 .championship-detail {
+  --spieltag-sticky-top: 86px;
+  --spieltag-tour-gap: 10px;
   min-height: 100vh;
   min-height: 100dvh;
   padding: 12px 0 28px;
@@ -14,7 +16,7 @@
       transparent 36%
     ),
     linear-gradient(180deg, #eef3f5 0%, #f4f6f8 52%, #f7f9fa 100%);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .loading,
@@ -430,7 +432,23 @@
   flex-wrap: wrap;
 }
 
+.spieltag-results--has-finished-games {
+  // Keep the switcher pinned even when the new view contains only a short list.
+  min-height: calc(100vh - var(--spieltag-sticky-top));
+  min-height: calc(100dvh - var(--spieltag-sticky-top));
+}
+
+.spieltag-view-anchor {
+  height: 1px;
+  margin-bottom: -1px;
+  pointer-events: none;
+  scroll-margin-top: calc(var(--spieltag-sticky-top) - 1px);
+}
+
 .spieltag-view-toggle {
+  position: sticky;
+  top: var(--spieltag-sticky-top);
+  z-index: 890;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
@@ -633,6 +651,7 @@ app-game-card:last-child {
 
 @media (max-width: 767px) {
   .championship-detail {
+    --spieltag-sticky-top: calc(70px + env(safe-area-inset-top, 0px));
     padding-top: 8px;
   }
 
@@ -749,7 +768,10 @@ app-game-card:last-child {
 
   .round-drawer-fab {
     position: fixed;
-    top: calc(env(safe-area-inset-top) + 80px);
+    top: calc(
+      var(--spieltag-sticky-top) + var(--spieltag-tour-gap) +
+      var(--spieltag-tour-offset, 0px)
+    );
     left: max(14px, env(safe-area-inset-left, 0px));
     min-height: 44px;
     border: 0;
@@ -763,6 +785,33 @@ app-game-card:last-child {
     cursor: pointer;
     box-shadow: 0 8px 20px rgba(15, 118, 110, 0.35);
     z-index: 880;
+    animation: tour-button-return 150ms ease-out;
+  }
+
+  .round-drawer-fab--shifted {
+    animation: tour-button-shift 150ms ease-out;
+  }
+
+  @keyframes tour-button-shift {
+    from {
+      opacity: 0.75;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tour-button-return {
+    from {
+      opacity: 0.75;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .round-drawer-fab-label {
@@ -1030,6 +1079,10 @@ app-game-card:last-child {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .round-drawer-fab {
+    animation: none;
+  }
+
   .action-links a,
   .create-round-btn,
   .edit-round-mobile-btn,
