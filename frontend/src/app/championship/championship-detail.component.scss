@@ -1026,6 +1026,8 @@ app-game-card:last-child {
   }
 
   .spieltag-view-toggle {
+    // Keep the sticky switcher on a separate compositing layer during mobile scrolling.
+    transform: translateZ(0);
     width: 100%;
     max-width: none;
     gap: 6px;

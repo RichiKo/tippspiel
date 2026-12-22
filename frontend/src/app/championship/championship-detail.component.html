@@ -1,7 +1,4 @@
-<div
-  class="championship-detail"
-  [style.--spieltag-tour-offset]="tourButtonOffset() + 'px'"
->
+<div class="championship-detail">
   @if (isLoading()) {
     <div class="loading">{{ "championship.detail.loading" | translate }}</div>
   } @else if (error()) {
@@ -162,6 +159,7 @@
         #roundDrawerButton
         type="button"
         class="round-drawer-fab"
+        [style.--spieltag-tour-offset]="tourButtonOffset() + 'px'"
         [class.round-drawer-fab--shifted]="tourButtonOffset() > 0"
         aria-controls="mobile-round-drawer"
         [attr.aria-expanded]="isRoundDrawerOpen()"

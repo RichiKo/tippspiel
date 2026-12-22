@@ -117,8 +117,8 @@
 }
 
 .auth-panel {
-  @include panel.auth-panel;
   align-self: center;
+  @include panel.auth-panel;
 }
 
 .auth-panel__header {

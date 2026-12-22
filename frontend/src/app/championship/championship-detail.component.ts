@@ -324,17 +324,26 @@ export class ChampionshipDetailComponent implements OnDestroy {
     }
 
     const approachBuffer = 16;
+    const toggleMarginBottom = Number.parseFloat(toggleStyle.marginBottom) || 0;
+    const results = toggle.parentElement;
     const getApproachTop = () =>
       stickyTop + gap + tourButton.offsetHeight + approachBuffer;
     let active = true;
     const updateOffset = () => {
       if (!active) return;
-      const bounds = toggle.getBoundingClientRect();
-      const shouldMove =
-        bounds.top <= getApproachTop() &&
-        bounds.bottom > stickyTop;
+      // Derive the sticky position from its flow anchor and container bounds.
+      // Measuring the rendered sticky top can fluctuate by fractions of a pixel during scrolling.
+      const toggleHeight = toggle.getBoundingClientRect().height;
+      const naturalTop = anchor.getBoundingClientRect().top;
+      const resultsBottom = results?.getBoundingClientRect().bottom ?? Infinity;
+      const toggleBottom = Math.min(
+        Math.max(naturalTop, stickyTop) + toggleHeight,
+        resultsBottom - toggleMarginBottom,
+      );
+      const toggleTop = toggleBottom - toggleHeight;
+      const shouldMove = toggleTop <= getApproachTop() && toggleBottom > stickyTop;
       this.tourButtonOffset.set(
-        shouldMove ? Math.ceil(bounds.bottom - stickyTop) : 0,
+        shouldMove ? Math.ceil(toggleBottom - stickyTop) : 0,
       );
     };
 

@@ -661,7 +661,8 @@ describe('ChampionshipDetailComponent', () => {
       expect(anchor.getBoundingClientRect().top).toBeLessThan(stickyTop);
       expect(toggle.getBoundingClientRect().top).toBeCloseTo(stickyTop, 0);
       expect(component.tourButtonOffset()).toBe(Math.ceil(toggle.getBoundingClientRect().height));
-      expect(root.style.getPropertyValue('--spieltag-tour-offset')).toBe(`${component.tourButtonOffset()}px`);
+      expect(tourButton.style.getPropertyValue('--spieltag-tour-offset')).toBe(`${component.tourButtonOffset()}px`);
+      expect(root.style.getPropertyValue('--spieltag-tour-offset')).toBe('');
 
       if (mobileViewport) {
         expect(tourButton.getBoundingClientRect().top).toBeGreaterThan(toggle.getBoundingClientRect().bottom);
@@ -669,6 +670,23 @@ describe('ChampionshipDetailComponent', () => {
           expect(window.getComputedStyle(tourButton).animationName).toContain('tour-button-shift');
         }
       }
+
+      // iOS can report fractional changes in the rendered sticky position while scrolling.
+      const pinnedOffset = component.tourButtonOffset();
+      const measureToggle = toggle.getBoundingClientRect.bind(toggle);
+      let measuredTopDelta = 0;
+      spyOn(toggle, 'getBoundingClientRect').and.callFake(() => {
+        const bounds = measureToggle();
+        return new DOMRect(bounds.x, bounds.y + measuredTopDelta, bounds.width, bounds.height);
+      });
+      for (const delta of [0.5, -0.5, 0.9]) {
+        measuredTopDelta = delta;
+        window.dispatchEvent(new Event('scroll'));
+        await waitForObservers();
+        fixture.detectChanges();
+        expect(component.tourButtonOffset()).toBe(pinnedOffset);
+      }
+      measuredTopDelta = 0;
 
       const allButton = toggle.querySelector('[data-testid="view-toggle-all"]') as HTMLButtonElement;
       const deepScrollPosition = window.scrollY;
