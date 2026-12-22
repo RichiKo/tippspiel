@@ -101,7 +101,9 @@
       <h2>{{ 'teams.list.title' | translate : { count: teams().length } }}</h2>
 
       @if (isLoading() && teams().length === 0) {
-        <p class="loading">{{ 'teams.list.loading' | translate }}</p>
+        <div class="loading">
+          <ui-loader [label]="'teams.list.loading' | translate" />
+        </div>
       }
 
       @if (!isLoading() && teams().length === 0) {

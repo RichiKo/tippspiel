@@ -22,6 +22,7 @@ import {
   UiBadgeComponent,
   UiCardComponent,
   UiPageHeaderComponent,
+  UiLoaderComponent,
 } from '../../../ui-lib/public-api';
 
 interface UserPicksRow {
@@ -37,6 +38,7 @@ type BadgeLabelType = 'inGame' | 'out';
   selector: 'app-bonus-overview',
   standalone: true,
   imports: [
+    UiLoaderComponent,
     CommonModule,
     LucideAngularModule,
     TranslateModule,

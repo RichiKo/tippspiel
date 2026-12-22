@@ -7,13 +7,13 @@ import {
 } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { Bell, LucideAngularModule, RefreshCw, Send } from 'lucide-angular';
-import { UiButtonComponent } from '../../../ui-lib/public-api';
+import { UiButtonComponent, UiLoaderComponent } from '../../../ui-lib/public-api';
 import { PushClientService } from '../../push-client.service';
 
 @Component({
   selector: 'app-push-settings',
   standalone: true,
-  imports: [TranslateModule, LucideAngularModule, UiButtonComponent],
+  imports: [UiLoaderComponent, TranslateModule, LucideAngularModule, UiButtonComponent],
   templateUrl: './push-settings.component.html',
   styleUrl: './push-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

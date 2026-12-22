@@ -30,6 +30,7 @@ import {
   UiCardComponent,
   UiPageHeaderComponent,
   UiButtonComponent,
+  UiLoaderComponent,
 } from '../../../ui-lib/public-api';
 import { PrizeFundConfiguration } from '../../types/prize-fund.interface';
 import {
@@ -46,6 +47,7 @@ import {
   selector: 'app-standings',
   standalone: true,
   imports: [
+    UiLoaderComponent,
     CommonModule,
     LucideAngularModule,
     TranslateModule,

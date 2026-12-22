@@ -19,7 +19,7 @@ import {
   ChampionConfig,
   ChampionFinalistConfig,
 } from '../../types/bonus.interface';
-import { UI_ICONS, UiButtonComponent } from '../../../ui-lib/public-api';
+import { UI_ICONS, UiButtonComponent, UiLoaderComponent } from '../../../ui-lib/public-api';
 import { MaterialModule } from '../../../material.module';
 
 interface TeamOption {
@@ -31,6 +31,7 @@ interface TeamOption {
 @Component({
   selector: 'app-bonus-pick-form',
   imports: [
+    UiLoaderComponent,
     CommonModule,
     FormsModule,
     LucideAngularModule,

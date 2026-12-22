@@ -13,6 +13,8 @@
           "/manifest.webmanifest",
           "/assets/branding/favicon-*.png",
           "/assets/branding/tippsliga-logo-mark.png",
+          "/assets/branding/football-loader.svg",
+          "/assets/branding/football-loader-ball.svg",
           "/assets/fonts/fonts.css",
           "/assets/fonts/*.woff2"
         ]

@@ -33,9 +33,12 @@ interface TeamOption {
   logoUrl: string;
 }
 
+import { UiLoaderComponent } from '../../../ui-lib/public-api';
+
 @Component({
   selector: 'app-bonus-admin',
   imports: [
+    UiLoaderComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

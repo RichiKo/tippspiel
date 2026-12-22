@@ -1,10 +1,6 @@
 <section class="standings-view">
   @if (isLoading()) {
-    <ui-card variant="default" padding="lg">
-      <p class="standings-feedback">
-        {{ 'championship.standings.loading' | translate }}
-      </p>
-    </ui-card>
+    <ui-loader size="lg" [page]="true" [label]="'championship.standings.loading' | translate" />
   } @else if (error()) {
     <ui-card variant="default" padding="lg">
       <p class="standings-feedback standings-feedback--error">{{ error() }}</p>
@@ -196,9 +192,7 @@
           </ui-card>
         } @else {
           @if (isPrizeLoading()) {
-            <p class="standings-feedback" role="status">
-              {{ 'championship.prizeFund.loading' | translate }}
-            </p>
+            <ui-loader [label]="'championship.prizeFund.loading' | translate" />
           } @else if (prizeError()) {
             <div class="prize-fund-error" role="alert">
               <p>{{ prizeError() }}</p>

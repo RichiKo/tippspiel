@@ -29,9 +29,7 @@
   </section>
 
   @if (isLoading()) {
-    <section class="dashboard-state" aria-live="polite">
-      <p>{{ "dashboard.states.loading" | translate }}</p>
-    </section>
+    <ui-loader size="lg" [page]="true" [label]="'dashboard.states.loading' | translate" />
   } @else if (loadError()) {
     <section
       class="dashboard-state dashboard-state--error"

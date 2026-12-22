@@ -32,6 +32,7 @@ import {
   UiBadgeTone,
   UiCardComponent,
   UiPageHeaderComponent,
+  UiLoaderComponent,
 } from '../../../ui-lib/public-api';
 import { Chart, Plugin } from 'chart.js/auto';
 import type { TooltipItem } from 'chart.js';
@@ -55,6 +56,7 @@ type StatisticsMode = 'user' | 'championship';
   selector: 'app-statistics',
   standalone: true,
   imports: [
+    UiLoaderComponent,
     CommonModule,
     LucideAngularModule,
     TranslateModule,

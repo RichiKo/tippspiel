@@ -92,7 +92,9 @@
         {{ 'teamSelector.availableTitle' | translate : { count: availableTeams().length } }}
       </h4>
       @if (isLoading()) {
-      <div class="loading">{{ 'teamSelector.loading' | translate }}</div>
+      <div class="loading">
+        <ui-loader [label]="'teamSelector.loading' | translate" />
+      </div>
       } @else if (availableTeams().length === 0) {
       <div class="empty-state">
         @if (searchTerm()) {

@@ -58,7 +58,9 @@
         {{ 'memberSelector.requestsTitle' | translate : { count: pendingRequests().length } }}
       </h4>
       @if (isLoading()) {
-        <div class="loading">{{ 'memberSelector.loading' | translate }}</div>
+        <div class="loading">
+          <ui-loader [label]="'memberSelector.loading' | translate" />
+        </div>
       } @else if (pendingRequests().length === 0) {
         <div class="empty-state">{{ 'memberSelector.requestsEmpty' | translate }}</div>
       } @else {

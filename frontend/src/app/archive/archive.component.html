@@ -29,9 +29,7 @@
       </button>
     </section>
   } @else if (isLoading()) {
-    <section class="archive-state" aria-live="polite">
-      <p>{{ 'archive.states.loading' | translate }}</p>
-    </section>
+    <ui-loader size="lg" [page]="true" [label]="'archive.states.loading' | translate" />
   } @else if (entries().length === 0) {
     <section class="archive-state" aria-live="polite">
       <p>{{ 'archive.states.empty' | translate }}</p>

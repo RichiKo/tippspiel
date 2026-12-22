@@ -58,6 +58,7 @@ import {
   UI_ICONS,
   UiBadgeComponent,
   UiButtonComponent,
+  UiLoaderComponent,
 } from '../ui-lib/public-api';
 
 interface RoundGameData {
@@ -75,6 +76,7 @@ interface FixedViewToggleLayout {
 @Component({
   selector: 'app-championship-detail',
   imports: [
+    UiLoaderComponent,
     CommonModule,
     LucideAngularModule,
     RouterModule,

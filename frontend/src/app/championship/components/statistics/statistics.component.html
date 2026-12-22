@@ -1,10 +1,6 @@
 <section class="statistics-view">
   @if (isLoading()) {
-    <ui-card variant="default" padding="lg">
-      <p class="statistics-feedback">
-        {{ "championship.statistics.loading" | translate }}
-      </p>
-    </ui-card>
+    <ui-loader size="lg" [page]="true" [label]="'championship.statistics.loading' | translate" />
   } @else if (error()) {
     <ui-card variant="default" padding="lg">
       <p class="statistics-feedback statistics-feedback--error">

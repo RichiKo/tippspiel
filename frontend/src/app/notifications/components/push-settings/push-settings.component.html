@@ -16,7 +16,11 @@
     />
     <span>{{ "notifications.settings.optIn" | translate }}</span>
   </label>
-  <p role="status">{{ "notifications.settings." + statusKey() | translate }}</p>
+  @if (!client.ready()) {
+    <ui-loader size="sm" [label]="'notifications.settings.loading' | translate" />
+  } @else {
+    <p role="status">{{ "notifications.settings." + statusKey() | translate }}</p>
+  }
   @if (client.error(); as errorKey) {
     <p class="error" role="alert">{{ errorKey | translate }}</p>
   }

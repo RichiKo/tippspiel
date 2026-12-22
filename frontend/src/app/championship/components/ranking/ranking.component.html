@@ -1,8 +1,6 @@
 <section class="ranking-view">
   @if (isLoading()) {
-    <ui-card variant="default" padding="lg">
-      <p class="ranking-feedback">{{ 'championship.ranking.loading' | translate }}</p>
-    </ui-card>
+    <ui-loader size="lg" [page]="true" [label]="'championship.ranking.loading' | translate" />
   } @else if (error()) {
     <ui-card variant="default" padding="lg">
       <p class="ranking-feedback ranking-feedback--error">{{ error() }}</p>

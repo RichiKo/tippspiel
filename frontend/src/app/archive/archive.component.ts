@@ -12,7 +12,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PersistingService } from '../auth/services/persisisting.service';
 import { MaterialModule } from '../material.module';
 import { ConfirmationDialogComponent } from '../shared/components/confirmation-dialog/confirmation-dialog.component';
-import { UI_ICONS, UiPageHeaderComponent } from '../ui-lib/public-api';
+import { UI_ICONS, UiPageHeaderComponent, UiLoaderComponent } from '../ui-lib/public-api';
 import { ArchiveService } from './services/archive.service';
 import {
   ArchiveEntry,
@@ -44,6 +44,7 @@ type ArchivePlace = 'firstPlace' | 'secondPlace' | 'thirdPlace';
   selector: 'app-archive',
   standalone: true,
   imports: [
+    UiLoaderComponent,
     CommonModule,
     ReactiveFormsModule,
     TranslateModule,

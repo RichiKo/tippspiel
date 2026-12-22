@@ -26,12 +26,14 @@ import {
   UiBadgeTone,
   UiCardComponent,
   UiPageHeaderComponent,
+  UiLoaderComponent,
 } from '../../../ui-lib/public-api';
 
 @Component({
   selector: 'app-ranking',
   standalone: true,
   imports: [
+    UiLoaderComponent,
     CommonModule,
     LucideAngularModule,
     TranslateModule,

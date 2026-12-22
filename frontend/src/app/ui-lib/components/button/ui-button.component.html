@@ -13,7 +13,7 @@
   [attr.aria-busy]="loading()"
 >
   @if (loading()) {
-    <span class="ui-button__spinner" aria-hidden="true"></span>
+    <ui-loader class="ui-button__spinner" size="sm" />
   }
   <span class="ui-button__content">
     <ng-content />

@@ -1,8 +1,7 @@
 <div class="bonus-pick-form">
   @if (isLoading() && activeBonusRules().length === 0) {
     <div class="bonus-state-card bonus-state-card--loading">
-      <div class="spinner" aria-hidden="true"></div>
-      <p>{{ 'bonus.pickForm.loading' | translate }}</p>
+      <ui-loader [label]="'bonus.pickForm.loading' | translate" />
     </div>
   }
 

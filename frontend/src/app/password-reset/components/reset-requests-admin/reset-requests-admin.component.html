@@ -27,7 +27,7 @@
     }
 
     @if (loading()) {
-      <p>{{ 'dashboard.states.loading' | translate }}</p>
+      <ui-loader [label]="'dashboard.states.loading' | translate" />
     } @else if (errorKey()) {
       <div class="notice" role="alert">
         <p>{{ errorKey()! | translate }}</p>

@@ -20,7 +20,7 @@
     </div>
 
     @if (loading()) {
-      <p role="status">{{ "notifications.admin.loading" | translate }}</p>
+      <ui-loader size="sm" [label]="'notifications.admin.loading' | translate" />
     }
     @if (error(); as errorKey) {
       <p class="error" role="alert">{{ errorKey | translate }}</p>

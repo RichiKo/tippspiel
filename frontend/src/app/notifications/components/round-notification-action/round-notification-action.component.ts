@@ -14,7 +14,7 @@ import { DatePipe } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { LucideAngularModule, RefreshCw, Send } from 'lucide-angular';
 import { PersistingService } from '../../../auth/services/persisisting.service';
-import { UiButtonComponent } from '../../../ui-lib/public-api';
+import { UiButtonComponent, UiLoaderComponent } from '../../../ui-lib/public-api';
 import { NotificationApiService } from '../../notification-api.service';
 import {
   DispatchSummary,
@@ -34,7 +34,7 @@ const ROUND_NOTIFICATION_REQUESTS = new InjectionToken<Map<string, string>>(
 @Component({
   selector: 'app-round-notification-action',
   standalone: true,
-  imports: [DatePipe, TranslateModule, LucideAngularModule, UiButtonComponent],
+  imports: [UiLoaderComponent, DatePipe, TranslateModule, LucideAngularModule, UiButtonComponent],
   templateUrl: './round-notification-action.component.html',
   styleUrl: './round-notification-action.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

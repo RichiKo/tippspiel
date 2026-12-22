@@ -10,9 +10,11 @@ import { PersistingService } from '../auth/services/persisisting.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AppRefreshService } from '../shared/services/app-refresh.service';
 
+import { UiLoaderComponent } from '../ui-lib/public-api';
+
 @Component({
   selector: 'app-dashboard',
-  imports: [ChampionshipCardComponent, CommonModule, RouterModule, TranslateModule],
+  imports: [UiLoaderComponent, ChampionshipCardComponent, CommonModule, RouterModule, TranslateModule],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })

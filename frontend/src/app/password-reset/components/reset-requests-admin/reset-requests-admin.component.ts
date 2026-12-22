@@ -14,9 +14,12 @@ import { UiButtonComponent } from '../../../ui-lib/components/button/ui-button.c
 import { UiCardComponent } from '../../../ui-lib/components/card/ui-card.component';
 import { UiPageHeaderComponent } from '../../../ui-lib/components/page-header/ui-page-header.component';
 
+import { UiLoaderComponent } from '../../../ui-lib/components/loader/ui-loader.component';
+
 @Component({
   selector: 'app-reset-requests-admin',
   imports: [
+    UiLoaderComponent,
     DatePipe,
     TranslateModule,
     ConfirmationDialogComponent,

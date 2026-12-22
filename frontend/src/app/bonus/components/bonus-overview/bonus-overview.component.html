@@ -1,8 +1,6 @@
 <section class="bonus-overview-view">
   @if (isLoading()) {
-    <ui-card variant="default" padding="lg">
-      <p class="bonus-feedback">{{ "bonus.overview.loading" | translate }}</p>
-    </ui-card>
+    <ui-loader size="lg" [page]="true" [label]="'bonus.overview.loading' | translate" />
   } @else if (errorMessage()) {
     <ui-card variant="default" padding="lg">
       <p class="bonus-feedback bonus-feedback--error">{{ errorMessage() }}</p>

@@ -4,9 +4,11 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { BonusService } from '../../services/bonus.service';
 import { BonusPick } from '../../types/bonus.interface';
 
+import { UiLoaderComponent } from '../../../ui-lib/public-api';
+
 @Component({
   selector: 'app-bonus-picks-table',
-  imports: [CommonModule, TranslateModule],
+  imports: [UiLoaderComponent, CommonModule, TranslateModule],
   templateUrl: './bonus-picks-table.component.html',
   styleUrls: ['./bonus-picks-table.component.scss'],
 })

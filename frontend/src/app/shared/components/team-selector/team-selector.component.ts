@@ -20,10 +20,12 @@ import {
 
 type TeamOriginFilter = TeamOrigin | 'ALL';
 
+import { UiLoaderComponent } from '../../../ui-lib/public-api';
+
 @Component({
   selector: 'app-team-selector',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MaterialModule],
+  imports: [UiLoaderComponent, CommonModule, FormsModule, TranslateModule, MaterialModule],
   templateUrl: './team-selector.component.html',
   styleUrl: './team-selector.component.scss',
 })

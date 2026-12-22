@@ -26,12 +26,14 @@ import {
   UiButtonComponent,
   UiCardComponent,
   UiPageHeaderComponent,
+  UiLoaderComponent,
 } from '../ui-lib/public-api';
 
 @Component({
   selector: 'app-teams',
   standalone: true,
   imports: [
+    UiLoaderComponent,
     CommonModule,
     ReactiveFormsModule,
     LucideAngularModule,

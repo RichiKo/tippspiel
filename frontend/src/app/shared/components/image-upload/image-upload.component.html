@@ -7,7 +7,7 @@
       
       @if (isUploading()) {
         <div class="loading-overlay">
-          <mat-spinner diameter="40"></mat-spinner>
+          <ui-loader [label]="'imageUpload.uploading' | translate" />
         </div>
       }
       
@@ -34,8 +34,7 @@
       
       @if (isUploading()) {
         <div class="loading-state">
-          <mat-spinner diameter="40"></mat-spinner>
-          <p>{{ 'imageUpload.uploading' | translate }}</p>
+          <ui-loader [label]="'imageUpload.uploading' | translate" />
         </div>
       } @else {
         <button

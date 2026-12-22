@@ -7,8 +7,9 @@ import {
   TranslateModule,
   TranslateService,
 } from '@ngx-translate/core';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, Subject } from 'rxjs';
 import { DashboardComponent } from './dashboard.component';
+import { Championship } from './types/championship.interface';
 import { ChampionshipService } from './services/championship.service';
 import { PersistingService } from '../auth/services/persisisting.service';
 import { MembershipService } from '../shared/services/membership.service';
@@ -75,6 +76,7 @@ describe('DashboardComponent', () => {
             archive: 'Archive',
           },
           states: {
+            loading: 'Laden',
             empty: 'Keine Championships vorhanden.',
           },
         },
@@ -92,6 +94,24 @@ describe('DashboardComponent', () => {
     expect(fixture.nativeElement.querySelector('h1').textContent).toContain(
       'Dashboard',
     );
+  });
+
+  it('shows the football loader until the championships are loaded', () => {
+    const response = new Subject<Championship[]>();
+    const load = TestBed.inject(ChampionshipService).getAllChampionships as jasmine.Spy;
+    load.and.returnValue(response);
+    fixture.componentInstance.loadChampionships();
+    fixture.detectChanges();
+
+    const loader = fixture.nativeElement.querySelector('ui-loader') as HTMLElement;
+    expect(loader.classList).toContain('ui-loader--page');
+    expect(loader.querySelector('img')?.getAttribute('src')).toBe('assets/branding/football-loader.svg');
+    expect(loader.textContent).toContain('Laden');
+
+    response.next([]);
+    response.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ui-loader')).toBeNull();
   });
 
   it('reloads championships when the app returns to the foreground', () => {

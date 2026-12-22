@@ -7,9 +7,11 @@ import {
   MembershipStatus,
 } from '../../types/membership.interface';
 
+import { UiLoaderComponent } from '../../../ui-lib/public-api';
+
 @Component({
   selector: 'app-member-selector',
-  imports: [CommonModule, TranslateModule],
+  imports: [UiLoaderComponent, CommonModule, TranslateModule],
   templateUrl: './member-selector.component.html',
   styleUrl: './member-selector.component.scss',
 })

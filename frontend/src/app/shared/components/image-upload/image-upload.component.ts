@@ -10,18 +10,19 @@ import {
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { UploadService } from '../../services/upload.service';
+
+import { UiLoaderComponent } from '../../../ui-lib/public-api';
 
 @Component({
   selector: 'app-image-upload',
   standalone: true,
   imports: [
+    UiLoaderComponent,
     CommonModule,
     MatButtonModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     TranslateModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

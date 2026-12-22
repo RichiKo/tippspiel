@@ -1,6 +1,6 @@
 <div class="championship-detail">
   @if (isLoading()) {
-    <div class="loading">{{ "championship.detail.loading" | translate }}</div>
+    <ui-loader size="lg" [page]="true" [label]="'championship.detail.loading' | translate" />
   } @else if (error()) {
     <div class="error">{{ error() }}</div>
   } @else {
