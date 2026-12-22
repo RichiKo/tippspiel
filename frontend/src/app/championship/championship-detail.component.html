@@ -315,6 +315,7 @@
                   class="add-game-btn"
                   size="lg"
                   [fullWidth]="isMobileView()"
+                  [disabled]="!canConfigureGame()"
                   (click)="onAddGame()"
                 >
                   {{ "championship.detail.actions.addGame" | translate }}
@@ -655,6 +656,8 @@
     [gameData]="selectedGame()"
     [teams]="teams()"
     [eliminatedTeamIds]="eliminatedTeamIds()"
+    [roundGames]="roundGames()"
+    [saving]="savingGame()"
     (confirmed)="onGameDialogConfirmed($event)"
     (cancelled)="onGameDialogCancelled()"
   />

@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
 import { ChampionshipDetailComponent } from './championship-detail.component';
+import { GameDialogComponent } from './components/game-dialog/game-dialog.component';
 import { ChampionshipService } from '../dashboard/services/championship.service';
 import { RoundService } from './services/round.service';
 import { GameService } from './services/game.service';
@@ -233,6 +235,8 @@ describe('ChampionshipDetailComponent', () => {
     queryParams = convertToParamMap({});
     mockRoundService.getRoundsByChampionship.and.returnValue(of(defaultRounds));
     mockGameService.getGamesByChampionship.and.callFake(() => of([closedGame, openGame]));
+    mockGameService.createGame.and.returnValue(of(closedGame));
+    mockGameService.updateGame.and.returnValue(of(closedGame));
     mockGameService.updateGameResult.and.returnValue(of(closedGame));
     mockTipService.getUserTipsForChampionship.and.returnValue(of(defaultUserTips));
     mockTipService.getTipsForGame.and.callFake(defaultGameTips);
@@ -1012,6 +1016,94 @@ describe('ChampionshipDetailComponent', () => {
     const addedGame = component.games().find((game) => game.id === 'g3');
     expect(addedGame?.homeTeam?.name).toBe('Arsenal');
     expect(addedGame?.awayTeam?.name).toBe('Barcelona');
+  });
+
+  it('passes only games from the selected round to the game dialog', () => {
+    const otherRoundGame = {
+      ...closedGame,
+      id: 'other-round-game',
+      roundId: 'r2',
+      homeTeamId: 'other-home-team',
+      awayTeamId: 'other-away-team',
+    };
+    component.games.set([closedGame, openGame, otherRoundGame]);
+    fixture.detectChanges();
+
+    const dialog = fixture.debugElement.query(By.directive(GameDialogComponent))
+      .componentInstance as GameDialogComponent;
+
+    expect(dialog.roundGames()).toEqual([closedGame, openGame]);
+    expect(dialog.assignedTeamIds().has(closedGame.homeTeamId)).toBeTrue();
+    expect(dialog.assignedTeamIds().has(otherRoundGame.homeTeamId)).toBeFalse();
+  });
+
+  it('does not open a game dialog for a round whose games have not loaded', () => {
+    const pendingGames = new Subject<Game[]>();
+    const nextRound = createRound('r2', '2099-01-01', null);
+    mockGameService.getGamesByChampionship.and.returnValue(pendingGames);
+
+    component.selectRound(nextRound);
+    component.onAddGame();
+    expect(component.roundGamesLoaded()).toBeFalse();
+    expect(component.showGameDialog()).toBeFalse();
+    expect(component.roundGames()).toEqual([]);
+
+    pendingGames.next([]);
+    pendingGames.complete();
+    component.onAddGame();
+
+    expect(component.roundGamesLoaded()).toBeTrue();
+    expect(component.showGameDialog()).toBeTrue();
+  });
+
+  it('waits for the championship elimination data before allowing a new game', () => {
+    const championship = component.championship();
+    component.championship.set(null);
+    component.onAddGame();
+    expect(component.showGameDialog()).toBeFalse();
+
+    component.championship.set(championship);
+    component.onAddGame();
+    expect(component.showGameDialog()).toBeTrue();
+  });
+
+  it('prevents another game submission while a game is being saved and reserves the teams when it completes', () => {
+    const pendingGame = new Subject<Game>();
+    const newGame = { ...openGame, id: 'new-game', homeTeamId: 'new-home', awayTeamId: 'new-away' };
+    mockGameService.createGame.and.returnValue(pendingGame);
+    mockGameService.createGame.calls.reset();
+
+    component.onAddGame();
+    component.onGameDialogConfirmed(newGame);
+    component.onGameDialogConfirmed(newGame);
+    expect(mockGameService.createGame).toHaveBeenCalledTimes(1);
+    expect(component.savingGame()).toBeTrue();
+
+    component.onGameDialogCancelled();
+    component.onAddGame();
+    expect(component.showGameDialog()).toBeFalse();
+
+    pendingGame.next(newGame);
+    pendingGame.complete();
+    expect(component.savingGame()).toBeFalse();
+    fixture.detectChanges();
+    const dialog = fixture.debugElement.query(By.directive(GameDialogComponent))
+      .componentInstance as GameDialogComponent;
+    expect(dialog.assignedTeamIds().has(newGame.homeTeamId)).toBeTrue();
+    expect(dialog.assignedTeamIds().has(newGame.awayTeamId)).toBeTrue();
+  });
+
+  it('updates team assignments even when a subsequent result request fails', () => {
+    const updatedGame = { ...closedGame, homeTeamId: 'replacement-team' };
+    mockGameService.updateGame.and.returnValue(of(updatedGame));
+    mockGameService.updateGameResult.and.returnValue(throwError(() => new Error('result update failed')));
+
+    component.onEditGame(closedGame);
+    component.onGameDialogConfirmed(updatedGame);
+
+    expect(component.savingGame()).toBeFalse();
+    expect(component.roundGames().find((match) => match.id === closedGame.id)?.homeTeamId)
+      .toBe('replacement-team');
   });
 
   it('should not open round edit dialog for non-admin', () => {

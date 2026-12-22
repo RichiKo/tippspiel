@@ -86,7 +86,8 @@ export class BonusAdminComponent {
   createForm = this.fb.group({
     type: [BonusRuleType.CHAMPION, Validators.required],
     name: ['', [Validators.required, Validators.maxLength(200)]],
-    deadline: ['', Validators.required],
+    deadlineDate: this.fb.control<Date | null>(null, Validators.required),
+    deadlineTime: this.fb.control<Date | null>(null, Validators.required),
     championPoints: [10, [Validators.required, Validators.min(1)]],
     finalistPoints: [5, Validators.min(1)],
   });
@@ -126,6 +127,8 @@ export class BonusAdminComponent {
 
   onCreateBonus(): void {
     if (this.createForm.invalid) return;
+    const deadline = this.getDeadline();
+    if (!deadline) return;
 
     const formValue = this.createForm.value;
     const type = formValue.type as BonusRuleType;
@@ -143,7 +146,7 @@ export class BonusAdminComponent {
       type,
       name: formValue.name!,
       config,
-      deadline: new Date(formValue.deadline!).toISOString(),
+      deadline,
     };
 
     this.isLoading.set(true);
@@ -196,12 +199,13 @@ export class BonusAdminComponent {
 
     // Pre-fill form with existing values
     const config = rule.config as any;
-    const deadlineStr = new Date(rule.deadline).toISOString().slice(0, 16);
+    const deadline = new Date(rule.deadline);
 
     this.createForm.patchValue({
       type: rule.type,
       name: rule.name,
-      deadline: deadlineStr,
+      deadlineDate: deadline,
+      deadlineTime: new Date(deadline),
       championPoints: config.championPoints,
       finalistPoints: config.finalistPoints || 5,
     });
@@ -211,13 +215,15 @@ export class BonusAdminComponent {
     if (this.createForm.invalid) return;
     const rule = this.editingRule();
     if (!rule) return;
+    const deadline = this.getDeadline();
+    if (!deadline) return;
 
     const formValue = this.createForm.getRawValue();
 
     if (this.isLimitedEdit(rule)) {
       const dto: UpdateBonusRuleDto = {
         name: formValue.name!,
-        deadline: new Date(formValue.deadline!).toISOString(),
+        deadline,
       };
 
       this.updateBonusRule(rule.id, dto);
@@ -237,7 +243,7 @@ export class BonusAdminComponent {
     const dto: UpdateBonusRuleDto = {
       name: formValue.name!,
       config,
-      deadline: new Date(formValue.deadline!).toISOString(),
+      deadline,
     };
 
     this.updateBonusRule(rule.id, dto);
@@ -584,8 +590,32 @@ export class BonusAdminComponent {
   private enableRuleFormControls(): void {
     this.createForm.controls.type.enable();
     this.createForm.controls.name.enable();
-    this.createForm.controls.deadline.enable();
+    this.createForm.controls.deadlineDate.enable();
+    this.createForm.controls.deadlineTime.enable();
     this.createForm.controls.championPoints.enable();
     this.createForm.controls.finalistPoints.enable();
+  }
+
+  private getDeadline(): string | null {
+    const { deadlineDate, deadlineTime } = this.createForm.getRawValue();
+    if (
+      !deadlineDate || !deadlineTime ||
+      Number.isNaN(deadlineDate.getTime()) || Number.isNaN(deadlineTime.getTime())
+    ) return null;
+
+    const deadline = new Date(deadlineTime);
+    if (
+      deadline.getFullYear() !== deadlineDate.getFullYear() ||
+      deadline.getMonth() !== deadlineDate.getMonth() ||
+      deadline.getDate() !== deadlineDate.getDate()
+    ) {
+      deadline.setFullYear(
+        deadlineDate.getFullYear(),
+        deadlineDate.getMonth(),
+        deadlineDate.getDate(),
+      );
+    }
+
+    return Number.isNaN(deadline.getTime()) ? null : deadline.toISOString();
   }
 }

@@ -1,13 +1,15 @@
-import { Component, output, input, effect, OnDestroy } from '@angular/core';
+import { Component, output, input, effect, inject, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
+import { DateAdapter } from '@angular/material/core';
 import { CreateRoundDto } from '../../types/round.interface';
+import { MaterialModule } from '../../../material.module';
 import { RoundNotificationActionComponent } from '../../../notifications/components/round-notification-action/round-notification-action.component';
 
 @Component({
   selector: 'app-round-dialog',
-  imports: [CommonModule, FormsModule, TranslateModule, RoundNotificationActionComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, MaterialModule, RoundNotificationActionComponent],
   template: `
     <div class="dialog-overlay" *ngIf="visible()" (click)="onCancel()">
       <div class="dialog-content" (click)="$event.stopPropagation()">
@@ -17,7 +19,7 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
             : ('championship.dialogs.round.titleCreate' | translate)
         }}</h2>
         
-        <form (ngSubmit)="onSubmit()">
+        <form #roundForm="ngForm" (ngSubmit)="roundForm.valid && onSubmit()">
           <div class="form-field">
             <label>{{ 'championship.dialogs.round.nameLabel' | translate }}</label>
             <input 
@@ -30,22 +32,34 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
           </div>
 
           <div class="form-field">
-            <label>{{ 'championship.dialogs.round.startDateLabel' | translate }}</label>
-            <input 
-              type="date" 
-              [(ngModel)]="startDate" 
-              name="startDate"
-              required
-            />
+            <label for="round-start-date">{{ 'championship.dialogs.round.startDateLabel' | translate }}</label>
+            <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+              <input
+                matInput
+                id="round-start-date"
+                [matDatepicker]="startDatepicker"
+                [(ngModel)]="startDate"
+                name="startDate"
+                required
+              />
+              <mat-datepicker-toggle matSuffix [for]="startDatepicker" />
+              <mat-datepicker #startDatepicker />
+            </mat-form-field>
           </div>
 
           <div class="form-field">
-            <label>{{ 'championship.dialogs.round.endDateLabel' | translate }}</label>
-            <input 
-              type="date" 
-              [(ngModel)]="endDate" 
-              name="endDate"
-            />
+            <label for="round-end-date">{{ 'championship.dialogs.round.endDateLabel' | translate }}</label>
+            <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+              <input
+                matInput
+                id="round-end-date"
+                [matDatepicker]="endDatepicker"
+                [(ngModel)]="endDate"
+                name="endDate"
+              />
+              <mat-datepicker-toggle matSuffix [for]="endDatepicker" />
+              <mat-datepicker #endDatepicker />
+            </mat-form-field>
           </div>
 
           <div class="dialog-actions">
@@ -57,7 +71,7 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
             <button type="button" class="cancel-btn" (click)="onCancel()">
               {{ 'common.cancel' | translate }}
             </button>
-            <button type="submit" class="submit-btn">
+            <button type="submit" class="submit-btn" [disabled]="roundForm.invalid">
               {{
                 roundId()
                   ? ('championship.dialogs.round.update' | translate)
@@ -136,7 +150,11 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
           font-weight: 500;
         }
 
-        input {
+        .date-field {
+          width: 100%;
+        }
+
+        input:not([matInput]) {
           width: 100%;
           padding: 0.75rem;
           border: 1px solid #e0e0e0;
@@ -176,9 +194,14 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
             background: #1976d2;
             color: white;
 
-            &:hover {
+              &:hover:not(:disabled) {
               background: #1565c0;
             }
+
+              &:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+              }
           }
 
           &.delete-btn {
@@ -238,8 +261,12 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
         max-height: calc(100dvh - max(8px, env(safe-area-inset-top, 0px)) - max(8px, env(safe-area-inset-bottom, 0px)));
       }
 
-      .dialog-content .form-field input {
+      .dialog-content .form-field input:not([matInput]) {
         min-height: 44px;
+        font-size: 16px;
+      }
+
+      .dialog-content .form-field input[matInput] {
         font-size: 16px;
       }
 
@@ -273,10 +300,11 @@ export class RoundDialogComponent implements OnDestroy {
   deleted = output<void>();
 
   name = '';
-  startDate = '';
-  endDate = '';
+  startDate: Date | null = null;
+  endDate: Date | null = null;
   showDeleteConfirmation = false;
   private isBodyScrollLockedByInstance = false;
+  private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
 
   constructor() {
     effect(() => {
@@ -297,17 +325,22 @@ export class RoundDialogComponent implements OnDestroy {
 
   onSubmit() {
     const normalizedName = this.name.trim();
-    if (!normalizedName || !this.startDate) {
+    if (
+      !normalizedName ||
+      !this.startDate ||
+      !this.dateAdapter.isValid(this.startDate) ||
+      (this.endDate && !this.dateAdapter.isValid(this.endDate))
+    ) {
       return;
     }
 
     const dto: CreateRoundDto = {
       name: normalizedName,
-      startDate: new Date(this.startDate),
+      startDate: this.toRoundDate(this.startDate),
     };
     
     if (this.endDate) {
-      dto.endDate = new Date(this.endDate);
+      dto.endDate = this.toRoundDate(this.endDate);
     }
     
     this.confirmed.emit(dto);
@@ -340,29 +373,37 @@ export class RoundDialogComponent implements OnDestroy {
     }
 
     this.name = initial.name ?? '';
-    this.startDate = this.toDateInputValue(initial.startDate);
+    this.startDate = this.toPickerDate(initial.startDate);
     this.endDate = initial.endDate
-      ? this.toDateInputValue(initial.endDate)
-      : '';
+      ? this.toPickerDate(initial.endDate)
+      : null;
     this.showDeleteConfirmation = false;
   }
 
-  private toDateInputValue(value: Date | string): string {
+  private toPickerDate(value: Date | string): Date | null {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) {
-      return '';
+      return null;
     }
 
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return this.dateAdapter.createDate(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+    );
+  }
+
+  private toRoundDate(value: Date): Date {
+    // Round dates are calendar dates serialized as UTC midnight in the API.
+    const date = new Date(0);
+    date.setUTCFullYear(value.getFullYear(), value.getMonth(), value.getDate());
+    return date;
   }
 
   private reset() {
     this.name = '';
-    this.startDate = '';
-    this.endDate = '';
+    this.startDate = null;
+    this.endDate = null;
     this.showDeleteConfirmation = false;
   }
 

@@ -161,6 +161,16 @@
     }
   }
 
+  .deadline-group {
+    grid-column: 1 / -1;
+  }
+
+  .deadline-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 1rem;
+  }
+
   .form-actions {
     display: flex;
     justify-content: flex-end;

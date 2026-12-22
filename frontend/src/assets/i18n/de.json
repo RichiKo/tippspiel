@@ -505,6 +505,8 @@
         "nameLabel": "Name",
         "namePlaceholder": "z.B. Bundesliga Champion 2024/25",
         "deadlineLabel": "Deadline",
+        "deadlineDateLabel": "Datum",
+        "deadlineTimeLabel": "Uhrzeit",
         "championPointsLabel": "Champion-Punkte",
         "finalistPointsLabel": "Finalist-Punkte"
       },

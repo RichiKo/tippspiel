@@ -1,5 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatDatepicker } from '@angular/material/datepicker';
+import { MatDatepickerInputHarness } from '@angular/material/datepicker/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TranslateModule } from '@ngx-translate/core';
 import { PersistingService } from '../../auth/services/persisisting.service';
 import { RoundDialogComponent } from '../../championship/components/round-dialog/round-dialog.component';
@@ -31,6 +36,7 @@ describe('RoundDialogComponent notifications', () => {
     await TestBed.configureTestingModule({
       imports: [RoundDialogComponent, TranslateModule.forRoot()],
       providers: [
+        provideNoopAnimations(),
         { provide: NotificationApiService, useValue: api },
         {
           provide: PersistingService,
@@ -57,6 +63,55 @@ describe('RoundDialogComponent notifications', () => {
       fixture.nativeElement.querySelector('app-round-notification-action'),
     ).toBeNull();
     expect(api.roundStatus).not.toHaveBeenCalled();
+  });
+
+  it('uses Material date pickers and serializes round dates as UTC calendar days', async () => {
+    fixture.componentRef.setInput('initialData', {
+      name: 'Round 1',
+      startDate: new Date('2026-03-08T00:00:00.000Z'),
+      endDate: new Date('2026-03-09T00:00:00.000Z'),
+    });
+    fixture.componentRef.setInput('visible', true);
+    await render();
+
+    expect(fixture.debugElement.queryAll(By.directive(MatDatepicker)).length).toBe(2);
+    const component = fixture.componentInstance;
+    expect(component.startDate).toEqual(new Date(2026, 2, 8));
+    expect(component.endDate).toEqual(new Date(2026, 2, 9));
+
+    const saved = jasmine.createSpy('saved');
+    component.confirmed.subscribe(saved);
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const start = await loader.getHarness(MatDatepickerInputHarness.with({ selector: '#round-start-date' }));
+    const end = await loader.getHarness(MatDatepickerInputHarness.with({ selector: '#round-end-date' }));
+    await start.openCalendar();
+    await (await start.getCalendar()).selectCell({ text: '10' });
+    await end.openCalendar();
+    await (await end.getCalendar()).selectCell({ text: '11' });
+    component.onSubmit();
+
+    expect(saved).toHaveBeenCalledOnceWith({
+      name: 'Round 1',
+      startDate: new Date('2026-03-10T00:00:00.000Z'),
+      endDate: new Date('2026-03-11T00:00:00.000Z'),
+    });
+  });
+
+  it('allows creating a round without an end date', async () => {
+    fixture.componentRef.setInput('visible', true);
+    await render();
+
+    const component = fixture.componentInstance;
+    const saved = jasmine.createSpy('saved');
+    component.confirmed.subscribe(saved);
+    component.name = 'Single day';
+    component.startDate = new Date(2026, 2, 8);
+    component.onSubmit();
+
+    expect(saved).toHaveBeenCalledOnceWith({
+      name: 'Single day',
+      startDate: new Date('2026-03-08T00:00:00.000Z'),
+    });
   });
 
   it('announces an edited round independently of required form fields and saving', async () => {

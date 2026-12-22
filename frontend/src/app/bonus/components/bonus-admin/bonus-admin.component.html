@@ -67,14 +67,23 @@
         </div>
 
         <div class="form-row">
-          <div class="form-group">
+          <div class="form-group deadline-group">
             <label>{{ 'bonus.admin.form.deadlineLabel' | translate }}</label>
-            <input
-              type="datetime-local"
-              formControlName="deadline"
-              step="900"
-              class="form-control"
-            />
+            <div class="deadline-fields">
+              <mat-form-field appearance="outline" class="form-control-mat">
+                <mat-label>{{ 'bonus.admin.form.deadlineDateLabel' | translate }}</mat-label>
+                <input matInput [matDatepicker]="deadlineDatepicker" formControlName="deadlineDate" required />
+                <mat-datepicker-toggle matSuffix [for]="deadlineDatepicker" />
+                <mat-datepicker #deadlineDatepicker />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="form-control-mat">
+                <mat-label>{{ 'bonus.admin.form.deadlineTimeLabel' | translate }}</mat-label>
+                <input matInput [matTimepicker]="deadlineTimepicker" formControlName="deadlineTime" required />
+                <mat-timepicker-toggle matSuffix [for]="deadlineTimepicker" />
+                <mat-timepicker #deadlineTimepicker interval="15m" />
+              </mat-form-field>
+            </div>
           </div>
 
           <div class="form-group">

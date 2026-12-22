@@ -1,12 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { DateAdapter } from '@angular/material/core';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { TranslateModule } from '@ngx-translate/core';
 import { MatTimepicker } from '@angular/material/timepicker';
 import { GameDialogComponent } from './game-dialog.component';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { TeamOrigin } from '../../../teams/types/team.interface';
+import { Team, TeamOrigin } from '../../../teams/types/team.interface';
+import { Game } from '../../types/game.interface';
 import { PersistingService } from '../../../auth/services/persisisting.service';
 import { CurrentUserInterface } from '../../../shared/types/current-user.interface';
 import { NotificationApiService } from '../../../notifications/notification-api.service';
@@ -15,6 +18,18 @@ import { RoundNotificationStatus } from '../../../notifications/notification.typ
 describe('GameDialogComponent', () => {
   let component: GameDialogComponent;
   let fixture: ComponentFixture<GameDialogComponent>;
+  const team = (id: string, name: string): Team => ({
+    id, name, shortName: id, logoUrl: '', origin: TeamOrigin.ENGLAND,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  });
+  const game = (id: string, homeTeamId: string, awayTeamId: string, isClosed = false): Game => ({
+    id, homeTeamId, awayTeamId, isClosed,
+    roundId: 'round-1',
+    kickoffTime: new Date('2026-02-01T18:00:00.000Z'),
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    homeScore: null,
+    awayScore: null,
+  });
   const currentUser = signal<CurrentUserInterface | null>(null);
   const notificationStatus: RoundNotificationStatus = {
     enabled: true, recipientUsers: 1, recipientDevices: 1, announced: false,
@@ -259,18 +274,145 @@ describe('GameDialogComponent', () => {
     ]);
   });
 
+  it('hides eliminated teams and disables teams assigned to open or finished games in both selects', async () => {
+    fixture.componentRef.setInput('teams', [
+      team('eliminated', 'Barcelona'),
+      team('open-home', 'Arsenal'),
+      team('open-away', 'Bayern'),
+      team('finished-home', 'Dortmund'),
+      team('finished-away', 'Milan'),
+      team('available', 'Chelsea'),
+      team('available-2', 'Valencia'),
+    ]);
+    fixture.componentRef.setInput('eliminatedTeamIds', ['eliminated']);
+    fixture.componentRef.setInput('roundGames', [
+      game('open', 'open-home', 'open-away'),
+      game('finished', 'finished-home', 'finished-away', true),
+    ]);
+    fixture.detectChanges();
+
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const [home, away] = await loader.getAllHarnesses(MatSelectHarness);
+    await home.open();
+    expect(await Promise.all((await home.getOptions()).slice(1).map((option) => option.getText())))
+      .toEqual(['Chelsea', 'Valencia', 'Arsenal', 'Bayern', 'Dortmund', 'Milan']);
+    expect(await home.getOptions({ text: /Barcelona/ })).toEqual([]);
+    for (const name of ['Arsenal', 'Bayern', 'Dortmund', 'Milan']) {
+      const [option] = await home.getOptions({ text: name });
+      expect(await option.isDisabled()).toBeTrue();
+    }
+    const [available] = await home.getOptions({ text: 'Chelsea' });
+    expect(await available.isDisabled()).toBeFalse();
+    await home.clickOptions({ text: 'Chelsea' });
+
+    await away.open();
+    expect(await Promise.all((await away.getOptions()).slice(1).map((option) => option.getText())))
+      .toEqual(['Valencia', 'Arsenal', 'Bayern', 'Chelsea', 'Dortmund', 'Milan']);
+    expect(await away.getOptions({ text: /Barcelona/ })).toEqual([]);
+    for (const name of ['Arsenal', 'Bayern', 'Dortmund', 'Milan', 'Chelsea']) {
+      const [option] = await away.getOptions({ text: name });
+      expect(await option.isDisabled()).toBeTrue();
+    }
+    await away.close();
+  });
+
+  it('prevents new games from being submitted with eliminated, assigned or identical teams', () => {
+    fixture.componentRef.setInput('teams', [
+      team('eliminated', 'Barcelona'), team('assigned', 'Arsenal'),
+      team('free-1', 'Bayern'), team('free-2', 'Chelsea'),
+    ]);
+    fixture.componentRef.setInput('eliminatedTeamIds', ['eliminated']);
+    fixture.componentRef.setInput('roundGames', [game('other', 'assigned', 'other-team')]);
+    fixture.detectChanges();
+
+    component.kickoffDate = new Date(2026, 1, 1);
+    component.kickoffTime = new Date(2026, 1, 1, 18);
+    component.awayTeamId = 'free-2';
+    const saved = jasmine.createSpy('saved');
+    component.confirmed.subscribe(saved);
+
+    for (const homeTeamId of ['eliminated', 'assigned', 'free-2']) {
+      component.homeTeamId = homeTeamId;
+      expect(component.isValid()).toBeFalse();
+      component.onSubmit();
+    }
+    expect(saved).not.toHaveBeenCalled();
+
+    component.homeTeamId = 'free-1';
+    expect(component.isValid()).toBeTrue();
+    component.onSubmit();
+    expect(saved).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      homeTeamId: 'free-1', awayTeamId: 'free-2',
+    }));
+  });
+
+  it('keeps an eliminated original team selected when correcting a result', () => {
+    const existing = game('current', 'eliminated', 'free', true);
+    fixture.componentRef.setInput('teams', [
+      team('eliminated', 'Barcelona'), team('free', 'Bayern'), team('assigned', 'Arsenal'),
+    ]);
+    fixture.componentRef.setInput('eliminatedTeamIds', ['eliminated']);
+    fixture.componentRef.setInput('roundGames', [existing, game('other', 'assigned', 'other-team')]);
+    fixture.componentRef.setInput('gameId', existing.id);
+    fixture.componentRef.setInput('gameData', existing);
+    fixture.detectChanges();
+
+    expect(component.getTeamOptions('home').map((option) => option.id)).toContain('eliminated');
+    expect(component.getTeamOptions('away').map((option) => option.id)).not.toContain('eliminated');
+    expect(component.isTeamDisabled('eliminated', 'home')).toBeFalse();
+    expect(component.isTeamDisabled('free', 'away')).toBeFalse();
+    expect(component.isValid()).toBeTrue();
+
+    const saved = jasmine.createSpy('saved');
+    component.confirmed.subscribe(saved);
+    component.homeScore = 2;
+    component.awayScore = 1;
+    component.onSubmit();
+    expect(saved).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      homeTeamId: 'eliminated', awayTeamId: 'free', homeScore: 2, awayScore: 1,
+    }));
+  });
+
+  it('uses the same assignment rules when replacing a team in an existing game', () => {
+    const existing = game('current', 'eliminated', 'original');
+    fixture.componentRef.setInput('teams', [
+      team('eliminated', 'Barcelona'), team('original', 'Bayern'),
+      team('assigned', 'Arsenal'), team('free', 'Chelsea'),
+    ]);
+    fixture.componentRef.setInput('eliminatedTeamIds', ['eliminated']);
+    fixture.componentRef.setInput('roundGames', [existing, game('other', 'other-team', 'assigned')]);
+    fixture.componentRef.setInput('gameId', existing.id);
+    fixture.componentRef.setInput('gameData', existing);
+    fixture.detectChanges();
+
+    component.homeTeamId = 'assigned';
+    expect(component.isValid()).toBeFalse();
+    component.homeTeamId = 'free';
+    expect(component.getTeamOptions('home').map((option) => option.id)).not.toContain('eliminated');
+    expect(component.isValid()).toBeTrue();
+    component.awayTeamId = 'eliminated';
+    expect(component.isValid()).toBeFalse();
+    component.awayTeamId = 'original';
+    expect(component.isValid()).toBeTrue();
+  });
+
   it('locks body scroll while dialog is visible and restores it after close', () => {
     fixture.componentRef.setInput('visible', false);
     fixture.detectChanges();
 
-    document.body.style.overflow = 'auto';
+    const previousOverflow = document.body.style.overflow;
+    try {
+      document.body.style.overflow = 'auto';
 
-    fixture.componentRef.setInput('visible', true);
-    fixture.detectChanges();
-    expect(document.body.style.overflow).toBe('hidden');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(document.body.style.overflow).toBe('hidden');
 
-    fixture.componentRef.setInput('visible', false);
-    fixture.detectChanges();
-    expect(document.body.style.overflow).toBe('auto');
+      fixture.componentRef.setInput('visible', false);
+      fixture.detectChanges();
+      expect(document.body.style.overflow).toBe('auto');
+    } finally {
+      document.body.style.overflow = previousOverflow;
+    }
   });
 });

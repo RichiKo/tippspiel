@@ -33,6 +33,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import {
   DateAdapter,
+  MAT_DATE_LOCALE,
   MatNativeDateModule,
   MatRippleModule,
 } from '@angular/material/core';
@@ -49,7 +50,10 @@ import { MondayFirstNativeDateAdapter } from './shared/adapters/monday-first-nat
 
 @NgModule({
   declarations: [],
-  providers: [{ provide: DateAdapter, useClass: MondayFirstNativeDateAdapter }],
+  providers: [
+    { provide: MAT_DATE_LOCALE, useValue: 'de-DE' },
+    { provide: DateAdapter, useClass: MondayFirstNativeDateAdapter },
+  ],
   exports: [
     MatAutocompleteModule,
     MatCheckboxModule,

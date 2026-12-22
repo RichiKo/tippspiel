@@ -48,14 +48,19 @@ describe('ConfirmationDialogComponent', () => {
     fixture.componentRef.setInput('visible', false);
     fixture.detectChanges();
 
-    document.body.style.overflow = 'auto';
+    const previousOverflow = document.body.style.overflow;
+    try {
+      document.body.style.overflow = 'auto';
 
-    fixture.componentRef.setInput('visible', true);
-    fixture.detectChanges();
-    expect(document.body.style.overflow).toBe('hidden');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      expect(document.body.style.overflow).toBe('hidden');
 
-    fixture.componentRef.setInput('visible', false);
-    fixture.detectChanges();
-    expect(document.body.style.overflow).toBe('auto');
+      fixture.componentRef.setInput('visible', false);
+      fixture.detectChanges();
+      expect(document.body.style.overflow).toBe('auto');
+    } finally {
+      document.body.style.overflow = previousOverflow;
+    }
   });
 });

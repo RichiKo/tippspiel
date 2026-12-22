@@ -4,13 +4,11 @@ import {
   output,
   input,
   effect,
-  inject,
   OnDestroy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { DateAdapter, MAT_DATE_LOCALE } from '@angular/material/core';
 import {
   CreateGameDto,
   UpdateGameDto,
@@ -19,16 +17,13 @@ import {
 } from '../../types/game.interface';
 import { Team } from '../../../teams/types/team.interface';
 import { MaterialModule } from '../../../material.module';
-import { MondayFirstNativeDateAdapter } from '../../../shared/adapters/monday-first-native-date-adapter';
 import { RoundNotificationActionComponent } from '../../../notifications/components/round-notification-action/round-notification-action.component';
+
+type TeamSide = 'home' | 'away';
 
 @Component({
   selector: 'app-game-dialog',
   imports: [CommonModule, FormsModule, TranslateModule, MaterialModule, RoundNotificationActionComponent],
-  providers: [
-    { provide: MAT_DATE_LOCALE, useValue: 'de-DE' },
-    { provide: DateAdapter, useClass: MondayFirstNativeDateAdapter },
-  ],
   template: `
     <div class="dialog-overlay" *ngIf="visible()" (click)="onCancel()">
       <div class="dialog-content" (click)="$event.stopPropagation()">
@@ -55,19 +50,12 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
                 <mat-option [value]="''">
                   {{ 'championship.dialogs.game.selectTeamOption' | translate }}
                 </mat-option>
-                @for (team of sortedTeams(); track team.id) {
+                @for (team of getTeamOptions('home'); track team.id) {
                   <mat-option
                     [value]="team.id"
                     [disabled]="isTeamDisabled(team.id, 'home')"
                   >
-                    {{
-                      team.name +
-                        (isTeamDisabled(team.id, 'home')
-                          ? ' ' +
-                            ('championship.dialogs.game.eliminatedSuffix'
-                              | translate)
-                          : '')
-                    }}
+                    {{ team.name }}
                   </mat-option>
                 }
               </mat-select>
@@ -88,19 +76,12 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
                 <mat-option [value]="''">
                   {{ 'championship.dialogs.game.selectTeamOption' | translate }}
                 </mat-option>
-                @for (team of sortedTeams(); track team.id) {
+                @for (team of getTeamOptions('away'); track team.id) {
                   <mat-option
                     [value]="team.id"
                     [disabled]="isTeamDisabled(team.id, 'away')"
                   >
-                    {{
-                      team.name +
-                        (isTeamDisabled(team.id, 'away')
-                          ? ' ' +
-                            ('championship.dialogs.game.eliminatedSuffix'
-                              | translate)
-                          : '')
-                    }}
+                    {{ team.name }}
                   </mat-option>
                 }
               </mat-select>
@@ -359,7 +340,7 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
             font-weight: 500;
           }
 
-          input {
+          input:not([matInput]) {
             width: 100%;
             padding: 0.75rem;
             border: 1px solid #e0e0e0;
@@ -472,8 +453,12 @@ import { RoundNotificationActionComponent } from '../../../notifications/compone
           grid-template-columns: 1fr;
         }
 
-        .dialog-content .form-field input {
+        .dialog-content .form-field input:not([matInput]) {
           min-height: 44px;
+          font-size: 16px;
+        }
+
+        .dialog-content .form-field input[matInput] {
           font-size: 16px;
         }
 
@@ -524,6 +509,18 @@ export class GameDialogComponent implements OnDestroy {
   gameData = input<Game | null>(null);
   teams = input<Team[]>([]);
   eliminatedTeamIds = input<string[]>([]);
+  roundGames = input<Game[]>([]);
+  saving = input(false);
+
+  private readonly eliminatedTeams = computed(() => new Set(this.eliminatedTeamIds()));
+  readonly assignedTeamIds = computed(() => {
+    const currentGameId = this.gameData()?.id ?? this.gameId();
+    return new Set(
+      this.roundGames()
+        .filter((game) => game.id !== currentGameId)
+        .flatMap((game) => [game.homeTeamId, game.awayTeamId]),
+    );
+  });
 
   readonly sortedTeams = computed(() =>
     [...this.teams()].sort((a, b) =>
@@ -541,18 +538,15 @@ export class GameDialogComponent implements OnDestroy {
   homeScore: number | null = null;
   awayScore: number | null = null;
   isClosed = false;
-  private readonly dateAdapter = inject<DateAdapter<Date>>(DateAdapter);
   private isBodyScrollLockedByInstance = false;
 
   constructor() {
-    // Enforce German date/time presentation in the dialog picker controls.
-    this.dateAdapter.setLocale('de-DE');
-
     effect(() => {
       this.setBodyScrollLocked(this.visible());
     });
 
     effect(() => {
+      if (!this.visible()) return;
       const game = this.gameData();
       if (game) {
         this.homeTeamId = game.homeTeamId;
@@ -563,6 +557,8 @@ export class GameDialogComponent implements OnDestroy {
         this.homeScore = game.homeScore;
         this.awayScore = game.awayScore;
         this.isClosed = game.isClosed;
+      } else {
+        this.reset();
       }
     });
   }
@@ -571,25 +567,58 @@ export class GameDialogComponent implements OnDestroy {
     this.setBodyScrollLocked(false);
   }
 
-  isValid() {
-    return (
-      this.homeTeamId &&
-      this.awayTeamId &&
-      this.kickoffDate &&
-      this.kickoffTime &&
-      this.homeTeamId !== this.awayTeamId
-    );
-  }
-
-  isTeamDisabled(teamId: string, side: 'home' | 'away') {
-    const isEliminated = this.eliminatedTeamIds().includes(teamId);
-    if (!isEliminated) {
+  isValid(): boolean {
+    if (
+      this.saving() ||
+      !this.homeTeamId ||
+      !this.awayTeamId ||
+      !this.kickoffDate ||
+      !this.kickoffTime ||
+      this.homeTeamId === this.awayTeamId
+    ) {
       return false;
     }
 
-    return side === 'home'
-      ? this.homeTeamId !== teamId
-      : this.awayTeamId !== teamId;
+    const game = this.gameData();
+    // Keep an existing lineup valid when only the result is being corrected.
+    if (
+      game?.homeTeamId === this.homeTeamId &&
+      game.awayTeamId === this.awayTeamId
+    ) {
+      return true;
+    }
+
+    return (
+      !this.isTeamDisabled(this.homeTeamId, 'home') &&
+      !this.isTeamDisabled(this.awayTeamId, 'away') &&
+      this.sortedTeams().some((team) => team.id === this.homeTeamId) &&
+      this.sortedTeams().some((team) => team.id === this.awayTeamId)
+    );
+  }
+
+  getTeamOptions(side: TeamSide): Team[] {
+    return this.sortedTeams()
+      .filter((team) =>
+        !this.eliminatedTeams().has(team.id) || this.isRetainedTeam(team.id, side),
+      )
+      .sort((a, b) =>
+        Number(this.isTeamDisabled(a.id, side)) - Number(this.isTeamDisabled(b.id, side)),
+      );
+  }
+
+  isTeamDisabled(teamId: string, side: TeamSide): boolean {
+    const opposingTeamId = side === 'home' ? this.awayTeamId : this.homeTeamId;
+    return (
+      teamId === opposingTeamId || this.assignedTeamIds().has(teamId) ||
+      (this.eliminatedTeams().has(teamId) && !this.isRetainedTeam(teamId, side))
+    );
+  }
+
+  private isRetainedTeam(teamId: string, side: TeamSide): boolean {
+    const originalGame = this.gameData();
+    const originalTeamId = side === 'home' ? originalGame?.homeTeamId : originalGame?.awayTeamId;
+    const selectedTeamId = side === 'home' ? this.homeTeamId : this.awayTeamId;
+    return teamId === originalTeamId && teamId === selectedTeamId;
   }
 
   getSelectedHomeTeam(): Team | null {

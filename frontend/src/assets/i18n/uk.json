@@ -505,6 +505,8 @@
         "nameLabel": "Назва",
         "namePlaceholder": "напр. Чемпіон турніру 2026",
         "deadlineLabel": "Дедлайн",
+        "deadlineDateLabel": "Дата",
+        "deadlineTimeLabel": "Час",
         "championPointsLabel": "Бали за чемпіона",
         "finalistPointsLabel": "Бали за фіналіста"
       },
