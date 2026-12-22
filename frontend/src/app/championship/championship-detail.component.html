@@ -417,11 +417,16 @@
               <div
                 #viewToggleAnchor
                 class="spieltag-view-anchor"
+                [class.spieltag-view-anchor--fixed]="fixedViewToggle() !== null"
+                [style.height.px]="fixedViewToggle()?.spacerHeight ?? null"
                 aria-hidden="true"
               ></div>
               <div
                 #viewToggle
                 class="spieltag-view-toggle"
+                [class.spieltag-view-toggle--fixed]="fixedViewToggle() !== null"
+                [style.left.px]="fixedViewToggle()?.left ?? null"
+                [style.width.px]="fixedViewToggle()?.width ?? null"
                 role="tablist"
                 [attr.aria-label]="
                   'championship.detail.views.ariaLabel' | translate

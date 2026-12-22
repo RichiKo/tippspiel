@@ -656,8 +656,17 @@ describe('ChampionshipDetailComponent', () => {
         expect(tourButton.getBoundingClientRect().top).toBeGreaterThan(toggle.getBoundingClientRect().bottom);
       }
 
+      const resultsSection = root.querySelector('.finished-games-section') as HTMLElement;
+      const resultsOffset = resultsSection.getBoundingClientRect().top - anchor.getBoundingClientRect().top;
+      const toggleWidth = toggle.getBoundingClientRect().width;
+      const toggleLeft = toggle.getBoundingClientRect().left;
+
       await scrollToTogglePosition(stickyTop - 220);
 
+      expect(window.getComputedStyle(toggle).position).toBe('fixed');
+      expect(toggle.getBoundingClientRect().left).toBeCloseTo(toggleLeft, 0);
+      expect(toggle.getBoundingClientRect().width).toBeCloseTo(toggleWidth, 0);
+      expect(resultsSection.getBoundingClientRect().top - anchor.getBoundingClientRect().top).toBeCloseTo(resultsOffset, 0);
       expect(anchor.getBoundingClientRect().top).toBeLessThan(stickyTop);
       expect(toggle.getBoundingClientRect().top).toBeCloseTo(stickyTop, 0);
       expect(component.tourButtonOffset()).toBe(Math.ceil(toggle.getBoundingClientRect().height));
@@ -720,6 +729,9 @@ describe('ChampionshipDetailComponent', () => {
       expect(toggle.getBoundingClientRect().top).toBeCloseTo(stickyTop, 0);
 
       await scrollToTogglePosition(stickyTop + 20);
+      expect(window.getComputedStyle(toggle).position).toBe('sticky');
+      expect(anchor.getBoundingClientRect().height).toBe(1);
+      expect(resultsSection.getBoundingClientRect().top - anchor.getBoundingClientRect().top).toBeCloseTo(resultsOffset, 0);
       if (mobileViewport) {
         expect(tourButton.getBoundingClientRect().top).toBeGreaterThan(toggle.getBoundingClientRect().bottom);
       }

@@ -445,6 +445,10 @@
   scroll-margin-top: calc(var(--spieltag-sticky-top) - 1px);
 }
 
+.spieltag-view-anchor--fixed {
+  margin-bottom: 0;
+}
+
 .spieltag-view-toggle {
   position: sticky;
   top: var(--spieltag-sticky-top);
@@ -458,6 +462,10 @@
   padding: 4px;
   border-radius: 12px;
   background: var(--ts-surface-muted);
+}
+
+.spieltag-view-toggle--fixed {
+  position: fixed;
 }
 
 .spieltag-view-toggle button {
@@ -1026,8 +1034,6 @@ app-game-card:last-child {
   }
 
   .spieltag-view-toggle {
-    // Keep the sticky switcher on a separate compositing layer during mobile scrolling.
-    transform: translateZ(0);
     width: 100%;
     max-width: none;
     gap: 6px;

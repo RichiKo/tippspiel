@@ -66,6 +66,12 @@ interface RoundGameData {
   gameTips: Map<string, Tip[]>;
 }
 
+interface FixedViewToggleLayout {
+  left: number;
+  width: number;
+  spacerHeight: number;
+}
+
 @Component({
   selector: 'app-championship-detail',
   imports: [
@@ -139,6 +145,12 @@ export class ChampionshipDetailComponent implements OnDestroy {
   isRoundDrawerOpen = signal(false);
   roundDrawerDragOffset = signal(0);
   readonly tourButtonOffset = signal(0);
+  readonly fixedViewToggle = signal<FixedViewToggleLayout | null>(null, {
+    equal: (previous, next) =>
+      previous?.left === next?.left &&
+      previous?.width === next?.width &&
+      previous?.spacerHeight === next?.spacerHeight,
+  });
 
   isDrawerDragging = false;
   private touchStartX = 0;
@@ -312,6 +324,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
     const tourButton = this.roundDrawerButton()?.nativeElement;
     if (!this.isMobileView() || !toggle || !anchor || !tourButton) {
       this.tourButtonOffset.set(0);
+      this.fixedViewToggle.set(null);
       return;
     }
 
@@ -320,6 +333,7 @@ export class ChampionshipDetailComponent implements OnDestroy {
     const gap = Number.parseFloat(toggleStyle.getPropertyValue('--spieltag-tour-gap'));
     if (!Number.isFinite(stickyTop) || !Number.isFinite(gap)) {
       this.tourButtonOffset.set(0);
+      this.fixedViewToggle.set(null);
       return;
     }
 
@@ -331,13 +345,23 @@ export class ChampionshipDetailComponent implements OnDestroy {
     let active = true;
     const updateOffset = () => {
       if (!active) return;
-      // Derive the sticky position from its flow anchor and container bounds.
-      // Measuring the rendered sticky top can fluctuate by fractions of a pixel during scrolling.
       const toggleHeight = toggle.getBoundingClientRect().height;
-      const naturalTop = anchor.getBoundingClientRect().top;
+      const anchorBounds = anchor.getBoundingClientRect();
       const resultsBottom = results?.getBoundingClientRect().bottom ?? Infinity;
+      const fixed =
+        anchorBounds.top <= stickyTop &&
+        resultsBottom - toggleMarginBottom >= stickyTop + toggleHeight;
+
+      // Native sticky positioning can jitter during iOS scrolling. Keep the bar fixed
+      // once it reaches the header and reserve its original space in the document.
+      this.fixedViewToggle.set(fixed ? {
+        left: anchorBounds.left,
+        width: anchorBounds.width,
+        spacerHeight: toggleHeight + toggleMarginBottom,
+      } : null);
+
       const toggleBottom = Math.min(
-        Math.max(naturalTop, stickyTop) + toggleHeight,
+        Math.max(anchorBounds.top, stickyTop) + toggleHeight,
         resultsBottom - toggleMarginBottom,
       );
       const toggleTop = toggleBottom - toggleHeight;
